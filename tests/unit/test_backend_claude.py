@@ -318,6 +318,23 @@ class TestLaunchCmdStr:
             "OVERCODE_TMUX_SESSION=agents WEFT_ACTOR=agent-1 claude --foo"
         )
 
+    @pytest.mark.parametrize("host_vars", ["default", "none"])
+    def test_exec_line_runs_in_a_shell(self, tmp_path, backend, host_vars, monkeypatch):
+        """The shell backend's `exec <shell>` line really runs: `env -u … exec`
+        failed (env runs programs, exec is a builtin), so every shell agent
+        died at launch."""
+        import subprocess
+        if host_vars == "none":
+            monkeypatch.setattr("overcode.launcher.HOST_SESSION_VARS", ())
+        launcher = self._launcher(tmp_path)
+        spec = LaunchSpec(name="sh-1", session_id="sid", tmux_session="agents")
+        cmd = launcher._build_launch_cmd_str(backend, spec,
+                                             ["exec", "printenv", "OVERCODE_SESSION_NAME"])
+        assert ("exec env -u " in cmd) == (host_vars == "default")
+        out = subprocess.run(["bash", "-c", cmd], capture_output=True, text=True)
+        assert out.returncode == 0, out.stderr
+        assert out.stdout.strip() == "sh-1"
+
     def test_parent_linkage(self, tmp_path, backend):
         launcher = self._launcher(tmp_path)
         spec = LaunchSpec(

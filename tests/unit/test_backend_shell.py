@@ -265,6 +265,8 @@ class TestLaunch:
         assert session.standing_instructions == ""
         assert session.command == ["exec", "/bin/zsh"]
         line = tmux.sent_keys[-1][2]
-        assert line.endswith(" exec /bin/zsh")
+        # exec is a builtin: it goes before `env -u …`, never after it
+        assert line.startswith("exec env -u ") and line.endswith(" /bin/zsh")
+        assert " exec /bin/zsh" not in line
         assert "OVERCODE_SESSION_NAME=term" in line
         assert "OVERCODE_BACKEND=shell" in line
