@@ -53,6 +53,10 @@ child is its detail line.
 - **Fold / unfold row** in the `/` palette (no default key;
   `toggle_collapse_children` in `keys:` config) toggles the focused row,
   or a leaf child's parent.
+- `X` closing everything also forgets the "open" choices of agents folded
+  out of sight, so nothing reopens by itself when they are unfolded.
+  `←`, `→` and Fold / unfold row show no toast; `X` says "Expanded all"
+  or "Collapsed all".
 
 ### Delegated work (👥, 🧩)
 
@@ -442,7 +446,10 @@ billing:
 first: its name, total, this month, last month, agents (and how many are
 running) and source, with the totals underneath; the highlighted code's
 previous names and id are in the foot. The figures are read from the
-ledger once, when the dialog opens. The line above the table says where
+ledger once, when the dialog opens. The agents and running counts are
+ledger segments (what `overcode billing` shows), not live agents. A
+legacy string the registry does not map shows with source `legacy` and
+cannot be renamed. The line above the table says where
 new agents' codes come from and names the default code (★ in the list).
 
 | Key | In the billing codes dialog |
@@ -453,7 +460,7 @@ new agents' codes come from and names the default code (★ in the list).
 | `/` | Filter as you type (names and previous names); `Esc` clears |
 | `Space` | Mark or unmark the code |
 | `*` | Mark every code the list shows (after a `/` filter, the matching ones); again unmarks them |
-| `M` | Merge into…: the marked codes, else the highlighted one. Type to filter the existing codes, `↑`/`↓` and `Enter` to pick one (an exact typed name wins); the confirm states the result — "merge 19 codes ($2,832.88, 32 agents) into shirka? ↵ confirm · esc cancel" |
+| `M` | Merge into…: the marked codes, else the highlighted one. Type to filter the existing codes, `↑`/`↓` and `Enter` to pick one (an exact typed name wins); the confirm states the result — "merge 3 codes ($12.50, 4 agents) into shirka? ↵ confirm · esc cancel" |
 | `$` / `i` | Mark every code under $X total / idle N days (no running agent, no ledger row since); type the number, `Enter` |
 | `c` | Collapse the marked codes, else the highlighted one, into the default code; a second `c` confirms (it shows how many and their spend) |
 | `m` | Show or hide merged codes |
@@ -522,8 +529,9 @@ With auto-naming on (`/` → "Auto-naming", or `naming.enabled`; see
 its timings, cap and cost cap), the engine names an agent with a
 default name 5 minutes after its first prompt
 (`naming.first_after.minutes`), once it has started on it, working or
-waiting; an agent never given a task is not named. It may rename it once
-more much later, if the task changed. The palette
+waiting; an agent never given a task is not named. It checks again every
+30 minutes of work (`naming.rename_every.minutes`) and renames only when
+the work has clearly moved on. The palette
 row says whether it is on; the new-agent dialog's tip for the name says
 what will happen to a name left as it is. A toast says so
 (`overcode-main2 → jwt-refresh (auto)`), the name gets its `~`, and the
@@ -606,6 +614,13 @@ the subtree's total in the hover.
 
 The engine publishes the trip, so `overcode list` shows the same values;
 `overcode trip reset` / `overcode trip show` do it from a shell.
+
+Rates are never trips: the burn column, tokens/s and the status bar's Σ
+always count the total, and subagent (virtual) rows show no trip. A
+sister's agents cannot be reset from here: run `overcode trip reset` on
+their machine. In `Q%` mode, burn prices each agent's window at its
+current model, ignoring the long-context tier and any model changes
+inside the window.
 
 ## Command Bar
 
