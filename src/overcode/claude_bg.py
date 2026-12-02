@@ -243,6 +243,12 @@ class FleetAgent:
     branch: Optional[str] = None
     billing_code: Optional[str] = None  # what its 🌙 rows' spend is billed to (the name)
     billing_code_id: Optional[str] = None  # ... and the code's id
+    # Whether a session may be given to it by place alone (its directory or
+    # repository). False for a shell row: it runs no Claude, so only its
+    # hooks or a conversation id can say a background session is its; else
+    # every 🌙 session in a repo where a terminal sits was billed to the
+    # terminal's code
+    by_place: bool = True
 
 
 @lru_cache(maxsize=1024)
@@ -325,6 +331,7 @@ def attribute(job: Mapping[str, Any], agents: Iterable[FleetAgent]
     2. It continues one of the agent's own conversations (``sessionId`` or
        ``resumeSessionId``).
     3. Its ``cwd`` is inside the agent's directory (the deepest one wins).
+       Steps 3 and 4 skip shell rows (``by_place``): a terminal runs no Claude.
     4. Its ``cwd`` is a git worktree of the repository an agent works in
        (``repo_of``: same ``--git-common-dir``), wherever it lives: the
        agent in that repository's main checkout, else the shallowest
@@ -345,6 +352,7 @@ def attribute(job: Mapping[str, Any], agents: Iterable[FleetAgent]
             return agent, VIA_CONVERSATION
     if not isinstance(cwd, str) or not cwd:
         return None
+    agents = [a for a in agents if a.by_place]
     best: Optional[FleetAgent] = None
     best_len = -1
     for agent in agents:
@@ -977,6 +985,8 @@ def fleet_agents(sessions: Iterable[Any], foreign_of=None) -> List[FleetAgent]:
     detector's ``get_foreign_sessions``). Terminated and done agents have
     no repo in use any more.
     """
+    from .backends.shell import is_shell_session
+
     out = []
     for s in sessions:
         if getattr(s, "status", None) in ("terminated", "done"):
@@ -994,6 +1004,7 @@ def fleet_agents(sessions: Iterable[Any], foreign_of=None) -> List[FleetAgent]:
             branch=getattr(s, "branch", None),
             billing_code=getattr(s, "billing_code", None) or s.name,
             billing_code_id=getattr(s, "billing_code_id", None),
+            by_place=not is_shell_session(s),
         ))
     return out
 

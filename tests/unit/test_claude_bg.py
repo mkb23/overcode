@@ -133,6 +133,25 @@ class TestAttribution:
         heir = FleetAgent(id="id-c", name="charlie", directory="/other", foreign=frozenset({SID}))
         assert attribute(job(cwd="/work/repo"), [AGENT, heir]) == (heir, VIA_HOOKS)
 
+    def test_a_shell_row_never_gets_a_session_by_place(self):
+        """A terminal in a repository runs no Claude: a 🌙 session there is
+        not its (and its spend not its code's) by directory or repository.
+        Its hooks or a conversation id still say so."""
+        term = FleetAgent(id="id-sh", name="term", directory="/work/repo/pkg", by_place=False)
+        assert attribute(job(cwd="/work/repo/pkg/x"), [AGENT, term]) == (AGENT, VIA_DIRECTORY)
+        assert attribute(job(cwd="/work/repo/pkg/x"), [term]) is None
+        heir = FleetAgent(id="id-sh", name="term", directory="/w", by_place=False,
+                          foreign=frozenset({SID}))
+        assert attribute(job(cwd="/work/repo"), [heir]) == (heir, VIA_HOOKS)
+
+    def test_fleet_agents_mark_shell_rows(self):
+        from types import SimpleNamespace
+        sessions = [SimpleNamespace(id="1", name="a", start_directory="/w", status="running"),
+                    SimpleNamespace(id="2", name="t", start_directory="/w", status="running",
+                                    backend="shell")]
+        agents = claude_bg.fleet_agents(sessions)
+        assert [a.by_place for a in agents] == [True, False]
+
     def test_fleet_agents_from_sessions(self):
         from types import SimpleNamespace
 
