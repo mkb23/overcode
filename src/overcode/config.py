@@ -1046,41 +1046,146 @@ def get_billing_config() -> dict:
     return {"codes": codes, "warnings": warnings}
 
 
-# billing.gateway: the corp LLM gateway evals and sims spend through
-# (docs/design/experiment-billing.md)
-GATEWAY_KEYS = ("url", "admin_key_env", "env", "sync_seconds", "timeout_seconds",
-                "skip_backends")
+# billing.gateway: the spend gateway evals and sims spend through
+# (docs/design/experiment-billing.md, docs/experiment-billing.md)
+GATEWAY_KEYS = ("mode", "url", "port", "bind", "advertise_url", "admin_key_env",
+                "admin_key_file", "env", "sync_seconds", "timeout_seconds", "skip_backends",
+                "upstream")
+GATEWAY_MODES = ("local", "remote")
 GATEWAY_ADMIN_KEY_ENV = "OVERCODE_GATEWAY_KEY"
+GATEWAY_DEFAULT_PORT = 8787
+GATEWAY_DEFAULT_BIND = "127.0.0.1"
+UPSTREAM_DEFAULT_URL = "https://api.openai.com"
+UPSTREAM_AUTHS = ("none", "bearer", "header")
+UPSTREAM_DEFAULT_KEY_ENV = "OPENAI_API_KEY"
+UPSTREAM_KEYS = ("url", "auth", "header_name", "key_file", "key_env", "headers", "ca_bundle",
+                 "timeout_seconds")
+# Named in the design, built in a later increment: accepted with a warning
+UPSTREAM_LATER = ("anthropic_url", "bedrock_url", "forward_attribution", "cost_header",
+                  "cost_field")
+
+
+def _gateway_upstream(raw, warnings: List[str]) -> dict:
+    """``billing.gateway.upstream`` with its defaults (the next hop after overcode's gateway)."""
+    if isinstance(raw, str):
+        raw = {"url": raw}
+    if raw is None:
+        raw = {}
+    if not isinstance(raw, dict):
+        warnings.append("billing.gateway.upstream: should be a mapping — defaults used")
+        raw = {}
+    for key in raw:
+        if key in UPSTREAM_LATER:
+            warnings.append(f"billing.gateway.upstream.{key}: not supported yet — ignored")
+        elif key not in UPSTREAM_KEYS:
+            warnings.append(f"billing.gateway.upstream: unknown key '{key}' — ignored")
+    url = raw.get("url") or UPSTREAM_DEFAULT_URL
+    if not isinstance(url, str) or not url.strip().lower().startswith(("http://", "https://")):
+        warnings.append("billing.gateway.upstream.url: should be an http(s) URL — default used")
+        url = UPSTREAM_DEFAULT_URL
+    auth = raw.get("auth", "bearer")
+    if auth is None or auth is False:
+        auth = "none"
+    if auth not in UPSTREAM_AUTHS:
+        warnings.append(f"billing.gateway.upstream.auth: {auth!r} is not one of "
+                        f"{', '.join(UPSTREAM_AUTHS)} — bearer used")
+        auth = "bearer"
+    header_name = raw.get("header_name") or ("X-Api-Key" if auth == "header" else None)
+    if header_name is not None and (not isinstance(header_name, str)
+                                    or not header_name.replace("-", "").isalnum()):
+        warnings.append("billing.gateway.upstream.header_name: not a header name — X-Api-Key used")
+        header_name = "X-Api-Key"
+    headers: Dict[str, str] = {}
+    raw_headers = raw.get("headers") or {}
+    if not isinstance(raw_headers, dict):
+        warnings.append("billing.gateway.upstream.headers: should be a mapping — ignored")
+        raw_headers = {}
+    for name, value in raw_headers.items():
+        if (not isinstance(name, str) or not name.replace("-", "").isalnum()
+                or not isinstance(value, (str, int, float)) or isinstance(value, bool)
+                or "\n" in str(value) or "\r" in str(value)):
+            warnings.append(f"billing.gateway.upstream.headers: {name!r} — ignored")
+            continue
+        if name.lower() in ("authorization", "x-api-key", "host", "content-length"):
+            warnings.append(f"billing.gateway.upstream.headers: {name} is set by the gateway "
+                            "— ignored")
+            continue
+        headers[name] = str(value)
+
+    def path_or_none(key):
+        value = raw.get(key)
+        if value is None:
+            return None
+        if not isinstance(value, str) or not value.strip():
+            warnings.append(f"billing.gateway.upstream.{key}: should be a file path — ignored")
+            return None
+        return os.path.expanduser(value.strip())
+
+    key_env = raw.get("key_env")
+    if key_env is not None and not isinstance(key_env, str):
+        warnings.append("billing.gateway.upstream.key_env: should be a variable name — ignored")
+        key_env = None
+    if key_env is None and auth != "none":
+        key_env = UPSTREAM_DEFAULT_KEY_ENV
+    return {"url": url.strip().rstrip("/"), "auth": auth, "header_name": header_name,
+            "key_file": path_or_none("key_file"), "key_env": key_env, "headers": headers,
+            "ca_bundle": path_or_none("ca_bundle"),
+            "timeout_seconds": _non_negative(raw.get("timeout_seconds", 600), 600.0) or 600.0}
 
 
 def get_gateway_config() -> Optional[dict]:
     """The spend gateway, or None when ``billing.gateway`` is not set.
 
-    Config format in ~/.overcode/config.yaml::
+    The one-line form runs overcode's own gateway, supervised by the daemon,
+    in front of OpenAI with every default::
+
+        billing:
+          gateway: local
+
+    The full block overrides any of it::
 
         billing:
           gateway:
-            url: https://llm-gw.corp.example/overcode   # the gateway's overcode API
-            admin_key_env: OVERCODE_GATEWAY_KEY         # env var holding its key
-            env:                                        # set in every agent and job
-              OPENAI_BASE_URL: https://llm-gw.corp.example/v1
+            mode: local                       # local (the daemon runs it) | remote
+            port: 8787
+            bind: 127.0.0.1                   # 0.0.0.0 for agents in containers
+            advertise_url: http://host.docker.internal:8787   # what agents are given
+            upstream:                         # the next hop
+              url: https://aigw.corp.example  # default https://api.openai.com
+              auth: none                      # none | bearer | header
+              header_name: X-Api-Key          # for auth: header
+              key_file: /run/secrets/aigw     # else the secrets store, else key_env
+              headers: {X-Team: research}
+              ca_bundle: /etc/ssl/corp-ca.pem
+            env:                              # set in every agent and job
+              OPENAI_BASE_URL: "{url}/v1"     # the default: the advertised URL
               OPENAI_API_KEY: "{token}"
             sync_seconds: 30
-            timeout_seconds: 10
             skip_backends: [codex, opencode, opencode2, hermes, grok]   # the default
+
+    ``mode: remote`` (the default when ``url`` or ``env`` is given without a
+    mode, as phase A configs were) is a gateway someone else runs: ``url``
+    is its admin API and overcode starts nothing. ``admin_key_file`` /
+    ``admin_key_env`` name the admin secret; without either it lives in
+    ``~/.overcode/secrets/gateway-admin``, generated on first use.
 
     ``skip_backends``: backends whose own conversations read the ``env``
     variables (OPENAI_*): their agents get only OVERCODE_GATEWAY_TOKEN, so
-    their own traffic is not metered (and billed twice). ``env`` values may use ``{token}`` (the agent's gateway token) and
-    ``{agent_id}``. Never raises: a malformed entry is dropped with a
-    warning in ``warnings``; no ``url`` and no ``env`` is no gateway.
+    their own traffic is not metered (and billed twice). ``env`` values may
+    use ``{token}`` (the agent's gateway token), ``{agent_id}`` and ``{url}``
+    (the advertised URL). Never raises: a malformed entry is dropped with a
+    warning in ``warnings``.
     """
     cfg = _get_config_value("billing.gateway", None)
-    if cfg is None:
+    if cfg is None or cfg is False:
         return None
-    warnings: List[str] = []
+    if isinstance(cfg, str):
+        if cfg.strip().lower() != "local":
+            return None
+        cfg = {"mode": "local"}
     if not isinstance(cfg, dict):
         return None
+    warnings: List[str] = []
     for key in cfg:
         if key not in GATEWAY_KEYS:
             warnings.append(f"billing.gateway: unknown key '{key}' — ignored")
@@ -1088,6 +1193,7 @@ def get_gateway_config() -> Optional[dict]:
     if url is not None and (not isinstance(url, str) or not url.strip()):
         warnings.append("billing.gateway.url: should be a URL — ignored")
         url = None
+    url = url.strip().rstrip("/") if url else None
     env: Dict[str, str] = {}
     raw_env = cfg.get("env") or {}
     if not isinstance(raw_env, dict):
@@ -1099,8 +1205,40 @@ def get_gateway_config() -> Optional[dict]:
             warnings.append(f"billing.gateway.env: {name!r} — ignored")
             continue
         env[name] = str(value)
-    if not url and not env:
+    mode = cfg.get("mode")
+    if mode is None:
+        mode = "remote" if (url or env) else "local"
+    if mode not in GATEWAY_MODES:
+        warnings.append(f"billing.gateway.mode: {mode!r} is not local or remote — local used")
+        mode = "local"
+    port, bind = GATEWAY_DEFAULT_PORT, GATEWAY_DEFAULT_BIND
+    if mode == "local":
+        raw_port = cfg.get("port", GATEWAY_DEFAULT_PORT)
+        if (isinstance(raw_port, bool) or not isinstance(raw_port, int)
+                or not 0 < raw_port < 65536):
+            warnings.append(f"billing.gateway.port: {raw_port!r} is not a port — "
+                            f"{GATEWAY_DEFAULT_PORT} used")
+            raw_port = GATEWAY_DEFAULT_PORT
+        port = raw_port
+        raw_bind = cfg.get("bind", GATEWAY_DEFAULT_BIND)
+        if not isinstance(raw_bind, str) or not raw_bind.strip():
+            warnings.append("billing.gateway.bind: should be an address — 127.0.0.1 used")
+            raw_bind = GATEWAY_DEFAULT_BIND
+        bind = raw_bind.strip()
+        if not url:
+            host = "127.0.0.1" if bind in ("0.0.0.0", "::", "*") else bind
+            host = f"[{host}]" if ":" in host else host
+            url = f"http://{host}:{port}"
+    elif not url and not env:
         return None
+    advertise = cfg.get("advertise_url")
+    if advertise is not None and (not isinstance(advertise, str)
+                                  or not advertise.strip().lower().startswith(("http://", "https://"))):
+        warnings.append("billing.gateway.advertise_url: should be an http(s) URL — ignored")
+        advertise = None
+    advertise = advertise.strip().rstrip("/") if advertise else url
+    if not env and advertise:
+        env = {"OPENAI_BASE_URL": "{url}/v1", "OPENAI_API_KEY": "{token}"}
     skip = cfg.get("skip_backends")
     if skip is not None:
         if isinstance(skip, str):
@@ -1119,8 +1257,15 @@ def get_gateway_config() -> Optional[dict]:
     if not isinstance(key_env, str):
         warnings.append("billing.gateway.admin_key_env: should be a variable name — default used")
         key_env = GATEWAY_ADMIN_KEY_ENV
-    return {"url": url.strip().rstrip("/") if url else None, "admin_key_env": key_env,
+    key_file = cfg.get("admin_key_file")
+    if key_file is not None and (not isinstance(key_file, str) or not key_file.strip()):
+        warnings.append("billing.gateway.admin_key_file: should be a file path — ignored")
+        key_file = None
+    return {"mode": mode, "url": url, "port": port, "bind": bind, "advertise_url": advertise,
+            "admin_key_env": key_env,
+            "admin_key_file": os.path.expanduser(key_file.strip()) if key_file else None,
             "env": env,
+            "upstream": _gateway_upstream(cfg.get("upstream"), warnings),
             "sync_seconds": _non_negative(cfg.get("sync_seconds", 30), 30.0) or 30.0,
             "timeout_seconds": _non_negative(cfg.get("timeout_seconds", 10), 10.0) or 10.0,
             "skip_backends": skip, "warnings": warnings}

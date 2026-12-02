@@ -5,11 +5,16 @@ The reference implementation of the gateway contract in
 of a real OpenAI key and meters every eval's calls by the overcode token
 they carry.
 
-* **Proxy.** ``/v1/*`` goes to ``upstream`` (default
-  ``https://api.openai.com/v1``) with the upstream key (read from an env var,
-  default ``OPENAI_API_KEY``) in place of the caller's token. The key and
-  tokens' MACs are never logged.
-* **Auth.** ``Authorization: Bearer ocg_…`` must be a token of the last
+* **Proxy.** ``/v1/*`` goes to the upstream (``Upstream``: default
+  ``https://api.openai.com``; a corp AI gateway when chained), with the
+  caller's token always stripped and the upstream's own auth put in its
+  place: none, ``Authorization: Bearer <key>`` or ``<header_name>: <key>``,
+  plus any static extra headers. A ``ca_bundle`` (or ``SSL_CERT_FILE`` /
+  ``REQUESTS_CA_BUNDLE``) is trusted on top of the system's roots, and
+  ``HTTPS_PROXY`` / ``NO_PROXY`` are honoured. The key and tokens' MACs are
+  never logged.
+* **Auth.** The caller's token (``Authorization: Bearer ocg_…``, or
+  ``x-api-key: ocg_…``) must be a token of the last
   ``PUT /allowances`` (an agent's own, or a sub-token listed under it):
   else 401. An agent whose metered spend (all its tokens, the gateway's own
   running total, at least what overcode last said it metered) has reached
@@ -33,11 +38,14 @@ Stdlib only (``http.server`` with a thread per request).
 
 from __future__ import annotations
 
+import hashlib
 import hmac
 import json
 import logging
 import os
+import signal
 import socket
+import ssl
 import threading
 import time
 import urllib.error
@@ -45,14 +53,19 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, Optional, Tuple
+from typing import Dict, Mapping, Optional, Tuple
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_UPSTREAM = "https://api.openai.com/v1"
+DEFAULT_UPSTREAM = "https://api.openai.com"
 DEFAULT_UPSTREAM_KEY_ENV = "OPENAI_API_KEY"
 DEFAULT_PORT = 8787
+# The API formats this gateway meters (Anthropic and Bedrock come later)
+FORMATS = ("openai",)
+SERVE_LOCK = "serve.lock"
+SERVE_INFO = "serve.json"
 MAX_BODY = 32 * 1024 * 1024
 MAX_ADMIN_BODY = 8 * 1024 * 1024
 USAGE_PAGE_MAX = 1000
@@ -62,7 +75,138 @@ TASK_HEADER = "X-Overcode-Task"
 # Not passed on either way
 _HOP = {"connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te",
         "trailers", "transfer-encoding", "upgrade", "host", "content-length",
-        "authorization", "accept-encoding", TASK_HEADER.lower()}
+        "authorization", "x-api-key", "api-key", "accept-encoding", TASK_HEADER.lower()}
+
+
+class UpstreamError(RuntimeError):
+    """The upstream is misconfigured (no key for its auth, an unreadable CA bundle)."""
+
+
+@dataclass
+class Upstream:
+    """The next hop: where metered traffic goes and how it authenticates there.
+
+    ``auth``: ``none`` (send no credential: a corp AI gateway that adds its
+    own), ``bearer`` (``Authorization: Bearer <key>``) or ``header``
+    (``<header_name>: <key>``). The caller's own token never goes upstream.
+    """
+
+    url: str = DEFAULT_UPSTREAM
+    auth: str = "bearer"
+    key: str = ""
+    header_name: Optional[str] = None
+    headers: Dict[str, str] = field(default_factory=dict)
+    ca_bundle: Optional[str] = None
+    timeout: float = 600.0
+    _opener: object = field(default=None, repr=False, compare=False)
+
+    def __post_init__(self):
+        self.url = self.url.rstrip("/")
+        if self.auth not in ("none", "bearer", "header"):
+            raise UpstreamError(f"unknown upstream auth {self.auth!r}")
+        if self.auth != "none" and not self.key:
+            raise UpstreamError(f"upstream auth '{self.auth}' needs a key")
+        if self.auth == "header" and not self.header_name:
+            self.header_name = "X-Api-Key"
+
+    def target(self, path: str) -> str:
+        """The upstream URL of a request path (``/v1/...``).
+
+        The path goes after ``url`` as it is; a ``url`` that already ends in
+        ``/v1`` (phase A's ``https://api.openai.com/v1``) is not doubled.
+        """
+        base = self.url
+        if base.endswith("/v1") and (path == "/v1" or path.startswith("/v1/")):
+            base = base[:-3]
+        return base + path
+
+    def ssl_context(self) -> ssl.SSLContext:
+        """The system's roots, plus ``ca_bundle`` (or ``SSL_CERT_FILE`` /
+        ``REQUESTS_CA_BUNDLE``): a corp CA is trusted on top, never instead."""
+        context = ssl.create_default_context()
+        bundle = (self.ca_bundle or os.environ.get("SSL_CERT_FILE")
+                  or os.environ.get("REQUESTS_CA_BUNDLE"))
+        if bundle:
+            try:
+                context.load_verify_locations(cafile=os.path.expanduser(bundle))
+            except (OSError, ssl.SSLError) as e:
+                raise UpstreamError(f"cannot load CA bundle {bundle}: {e}") from None
+        return context
+
+    def opener(self):
+        """A urllib opener: the TLS context above, proxies from the environment
+        (``HTTPS_PROXY``/``HTTP_PROXY``, ``NO_PROXY``: urllib's ProxyHandler)."""
+        if self._opener is None:
+            self._opener = urllib.request.build_opener(
+                urllib.request.ProxyHandler(),
+                urllib.request.HTTPSHandler(context=self.ssl_context()))
+        return self._opener
+
+    def authorize(self, request: urllib.request.Request) -> None:
+        for name, value in self.headers.items():
+            request.add_header(name, value)
+        if self.auth == "bearer":
+            request.add_header("Authorization", f"Bearer {self.key}")
+        elif self.auth == "header":
+            request.add_header(self.header_name, self.key)
+
+    def open(self, request: urllib.request.Request):
+        return self.opener().open(request, timeout=self.timeout)
+
+    def describe(self) -> dict:
+        """What ``gateway status`` shows (never the key)."""
+        return {"url": self.url, "auth": self.auth,
+                **({"header_name": self.header_name} if self.auth == "header" else {}),
+                "headers": sorted(self.headers), "ca_bundle": self.ca_bundle,
+                "formats": list(FORMATS)}
+
+
+def resolve_upstream_key(ucfg: Mapping) -> Tuple[Optional[str], str]:
+    """The upstream credential and where it came from (never printed).
+
+    ``key_file`` (a mounted secret) first, then the secrets store's
+    ``gateway-upstream`` (``gateway setup --key-from-env`` put it there),
+    then ``$key_env``.
+    """
+    from . import secrets_store
+
+    if ucfg.get("key_file"):
+        return secrets_store.read_file(ucfg["key_file"]), f"file:{ucfg['key_file']}"
+    stored = secrets_store.read(secrets_store.GATEWAY_UPSTREAM)
+    if stored:
+        return stored, f"store:{secrets_store.GATEWAY_UPSTREAM}"
+    name = ucfg.get("key_env")
+    if name and (os.environ.get(name) or "").strip():
+        return os.environ[name].strip(), f"env:{name}"
+    return None, "none"
+
+
+def upstream_from_config(ucfg: Mapping) -> Upstream:
+    """``billing.gateway.upstream`` (parsed by ``config``) as an ``Upstream``.
+
+    Raises UpstreamError (or SecretError) when its auth has no key.
+    """
+    auth = ucfg.get("auth") or "bearer"
+    key = ""
+    if auth != "none":
+        key, _ = resolve_upstream_key(ucfg)
+        if not key:
+            raise UpstreamError(
+                f"upstream auth '{auth}' has no key: run `overcode gateway setup --key-file <path>` "
+                f"or `--key-from-env {ucfg.get('key_env') or DEFAULT_UPSTREAM_KEY_ENV}`, or set "
+                f"billing.gateway.upstream.auth: none")
+    return Upstream(url=ucfg.get("url") or DEFAULT_UPSTREAM, auth=auth, key=key,
+                    header_name=ucfg.get("header_name"), headers=dict(ucfg.get("headers") or {}),
+                    ca_bundle=ucfg.get("ca_bundle"),
+                    timeout=float(ucfg.get("timeout_seconds") or 600.0))
+
+
+def config_fingerprint(cfg: Optional[Mapping]) -> str:
+    """A short hash of the gateway settings a running gateway was started with."""
+    if not cfg:
+        return ""
+    data = {k: v for k, v in cfg.items() if k != "warnings"}
+    return hashlib.sha256(json.dumps(data, sort_keys=True, default=str).encode()).hexdigest()[:12]
 
 
 def _now_stamp() -> str:
@@ -124,6 +268,8 @@ class GatewayState:
         self.spent: Dict[str, float] = {}  # token -> what the gateway metered for it
         self.tokens: Dict[str, dict] = {}  # token -> its agent's allowance entry
         self.agents: Dict[str, dict] = {}  # agent id -> allowance entry
+        self.allowances_at: Optional[str] = None  # when overcode last pushed them
+        self.last_error: Optional[dict] = None  # the upstream's last failure (status)
         self._load()
 
     # -- persistence ----------------------------------------------------
@@ -132,6 +278,7 @@ class GatewayState:
         try:
             data = json.loads((self.dir / ALLOWANCES_NAME).read_text())
             self._set_allowances(data.get("agents") or [])
+            self.allowances_at = data.get("t") if isinstance(data.get("t"), str) else None
         except (OSError, ValueError, AttributeError):
             pass
         try:
@@ -173,10 +320,15 @@ class GatewayState:
     def put_allowances(self, agents) -> int:
         with self.lock:
             self._set_allowances(agents)
+            self.allowances_at = _now_stamp()
             tmp = self.dir / f".{ALLOWANCES_NAME}.{os.getpid()}.tmp"
-            tmp.write_text(json.dumps({"agents": agents, "t": _now_stamp()}))
+            tmp.write_text(json.dumps({"agents": agents, "t": self.allowances_at}))
             os.replace(tmp, self.dir / ALLOWANCES_NAME)
             return len(self.agents)
+
+    def note_error(self, status: Optional[int], message: str) -> None:
+        """Remember the upstream's last failure for ``gateway status`` (no secrets in it)."""
+        self.last_error = {"t": _now_stamp(), "status": status, "message": message[:300]}
 
     # -- auth and enforcement -------------------------------------------
 
@@ -259,10 +411,9 @@ class _Handler(BaseHTTPRequestHandler):
 
     # set on the subclass by make_server
     state: GatewayState
-    upstream: str
-    upstream_key: str
+    upstream: Upstream
     admin_key: str
-    timeout_s: float
+    info: dict
 
     def log_message(self, fmt, *args):  # never log headers (tokens, keys)
         logger.info("%s %s", self.address_string(), fmt % args)
@@ -272,6 +423,14 @@ class _Handler(BaseHTTPRequestHandler):
     def _bearer(self) -> Optional[str]:
         value = self.headers.get("Authorization") or ""
         return value[7:].strip() if value[:7].lower() == "bearer " else None
+
+    def _token(self) -> Optional[str]:
+        """The caller's overcode token: a bearer token, or ``x-api-key`` (Anthropic SDKs)."""
+        return self._bearer() or (self.headers.get("x-api-key") or "").strip() or None
+
+    def _is_admin(self) -> bool:
+        token = self._bearer() or ""
+        return bool(self.admin_key) and hmac.compare_digest(token.encode(), self.admin_key.encode())
 
     def _send_json(self, status: int, body) -> None:
         data = json.dumps(body).encode()
@@ -295,8 +454,7 @@ class _Handler(BaseHTTPRequestHandler):
         return self.rfile.read(length) if length else b""
 
     def _admin(self) -> bool:
-        token = self._bearer() or ""
-        if not self.admin_key or not hmac.compare_digest(token.encode(), self.admin_key.encode()):
+        if not self._is_admin():
             self._send_json(401, {"error": {"type": "unauthorized", "message": "admin key required"}})
             return False
         return True
@@ -318,8 +476,18 @@ class _Handler(BaseHTTPRequestHandler):
             self._send_json(200, self.state.usage(after, limit))
             return
         if path.rstrip("/") in ("/health", "/overcode/health"):
-            self._send_json(200, {"ok": True, "agents": len(self.state.agents),
-                                  "events": len(self.state.offsets)})
+            body = {"ok": True, "agents": len(self.state.agents),
+                    "events": len(self.state.offsets)}
+            if self._is_admin():  # the details: for `overcode gateway status`
+                body.update({"pid": os.getpid(), "formats": list(FORMATS),
+                             "upstream": self.upstream.describe(),
+                             "allowances_at": self.state.allowances_at,
+                             "last_error": self.state.last_error, **self.info})
+            self._send_json(200, body)
+            return
+        if path.rstrip("/") == "/overcode/check":
+            if self._admin():
+                self._send_json(200, self._check_upstream())
             return
         self._proxy("GET", None)
 
@@ -360,7 +528,7 @@ class _Handler(BaseHTTPRequestHandler):
             return
         if body is None and method in ("POST", "PUT"):
             return  # refused while reading
-        token = self._bearer()
+        token = self._token()
         status, error = self.state.check(token)
         if error is not None:
             self._send_json(status, error)
@@ -383,20 +551,23 @@ class _Handler(BaseHTTPRequestHandler):
                 options["include_usage"] = True
                 payload["stream_options"] = options
                 body = json.dumps(payload).encode()
-        request = urllib.request.Request(self.upstream + path[3:], data=body, method=method)
+        request = urllib.request.Request(self.upstream.target(path), data=body, method=method)
         for name, value in self.headers.items():
             if name.lower() not in _HOP:
                 request.add_header(name, value)
-        request.add_header("Authorization", f"Bearer {self.upstream_key}")
+        self.upstream.authorize(request)
         request.add_header("Accept-Encoding", "identity")
         task = (self.headers.get(TASK_HEADER) or "").strip()[:200] or None
         try:
-            response = urllib.request.urlopen(request, timeout=self.timeout_s)
+            response = self.upstream.open(request)
         except urllib.error.HTTPError as e:
             response = e  # an upstream error: passed on as it is, nothing metered
-        except (urllib.error.URLError, socket.timeout, OSError) as e:
-            self._send_json(502, {"error": {"type": "upstream_unreachable",
-                                            "message": f"gateway: upstream failed: {type(e).__name__}"}})
+            self.state.note_error(e.code, f"{method} {endpoint}: HTTP {e.code} from upstream")
+        except (urllib.error.URLError, socket.timeout, OSError, UpstreamError) as e:
+            reason = getattr(e, "reason", None) or e
+            message = f"gateway: upstream {self.upstream.url} failed: {type(reason).__name__}: {reason}"
+            self.state.note_error(None, message)
+            self._send_json(502, {"error": {"type": "upstream_unreachable", "message": message}})
             return
         with response:
             status = getattr(response, "status", None) or response.getcode()
@@ -405,6 +576,21 @@ class _Handler(BaseHTTPRequestHandler):
                 self._stream(response, status, token, model, task, endpoint, client_wants_usage)
             else:
                 self._whole(response, status, token, model, task, endpoint)
+
+    def _check_upstream(self) -> dict:
+        """Probe the upstream with its auth (``GET /v1/models``): setup's health check."""
+        request = urllib.request.Request(self.upstream.target("/v1/models"), method="GET")
+        self.upstream.authorize(request)
+        try:
+            with self.upstream.open(request) as response:
+                return {"ok": True, "status": response.status, "url": self.upstream.url}
+        except urllib.error.HTTPError as e:
+            return {"ok": False, "status": e.code, "url": self.upstream.url,
+                    "message": f"HTTP {e.code} from upstream"}
+        except (urllib.error.URLError, socket.timeout, OSError, UpstreamError) as e:
+            reason = getattr(e, "reason", None) or e
+            return {"ok": False, "status": None, "url": self.upstream.url,
+                    "message": f"{type(reason).__name__}: {reason}"}
 
     def _start(self, status: int, headers, length: Optional[int]) -> None:
         self.send_response(status)
@@ -490,15 +676,114 @@ class _Handler(BaseHTTPRequestHandler):
 
 
 def make_server(state: GatewayState, *, host: str = "127.0.0.1", port: int = DEFAULT_PORT,
-                upstream: str = DEFAULT_UPSTREAM, upstream_key: str = "", admin_key: str = "",
-                timeout: float = 600.0) -> ThreadingHTTPServer:
-    """A gateway HTTP server (not started: ``serve_forever``)."""
+                upstream=DEFAULT_UPSTREAM, upstream_key: str = "", admin_key: str = "",
+                timeout: float = 600.0, info: Optional[dict] = None) -> ThreadingHTTPServer:
+    """A gateway HTTP server (not started: ``serve_forever``).
+
+    ``upstream`` is an ``Upstream``, or a URL called with ``upstream_key`` as
+    a bearer token.
+    """
+    if not isinstance(upstream, Upstream):
+        upstream = Upstream(url=upstream, auth="bearer" if upstream_key else "none",
+                            key=upstream_key, timeout=timeout)
     handler = type("GatewayHandler", (_Handler,), {
-        "state": state, "upstream": upstream.rstrip("/"), "upstream_key": upstream_key,
-        "admin_key": admin_key, "timeout_s": timeout})
-    server = ThreadingHTTPServer((host, port), handler)
+        "state": state, "upstream": upstream, "admin_key": admin_key, "info": dict(info or {})})
+    family = socket.AF_INET6 if ":" in host else socket.AF_INET
+    server_cls = type("GatewayHTTPServer", (ThreadingHTTPServer,), {"address_family": family})
+    server = server_cls((host, port), handler)
     server.daemon_threads = True
     return server
+
+
+class ServeLockHeld(RuntimeError):
+    """Another gateway already serves this state dir."""
+
+
+def _hold_serve_lock(state_dir: Path):
+    """An open fd holding ``serve.lock`` exclusively (released at exit)."""
+    import fcntl
+
+    path = Path(state_dir) / SERVE_LOCK
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o644)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        os.close(fd)
+        info = read_serve_info(state_dir) or {}
+        raise ServeLockHeld(f"another gateway serves {state_dir} (pid {info.get('pid', '?')})")
+    return fd
+
+
+def serve_lock_held(state_dir: Path) -> bool:
+    """Whether a gateway process holds ``serve.lock`` right now."""
+    import fcntl
+
+    path = Path(state_dir) / SERVE_LOCK
+    if not path.exists():
+        return False
+    fd = os.open(path, os.O_RDWR)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return True
+    else:
+        fcntl.flock(fd, fcntl.LOCK_UN)
+        return False
+    finally:
+        os.close(fd)
+
+
+def read_serve_info(state_dir: Path) -> Optional[dict]:
+    try:
+        data = json.loads((Path(state_dir) / SERVE_INFO).read_text())
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def run(server: ThreadingHTTPServer, state_dir: Path, info: dict,
+        parent_pid: Optional[int] = None) -> int:
+    """Serve until SIGTERM/SIGINT, or until ``parent_pid`` (the supervising
+    daemon) is gone. Holds ``serve.lock`` and writes ``serve.json`` (pid, URL,
+    upstream, config fingerprint) for ``gateway status`` and the supervisor.
+
+    Raises ServeLockHeld when another gateway serves ``state_dir``.
+    """
+    lock_fd = _hold_serve_lock(state_dir)
+    stop = threading.Event()
+    info = {**info, "pid": os.getpid(), "started": _now_stamp()}
+    info_path = Path(state_dir) / SERVE_INFO
+    tmp = info_path.with_name(f".{SERVE_INFO}.{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(info, sort_keys=True))
+    os.replace(tmp, info_path)
+
+    def on_signal(signum, frame):
+        stop.set()
+
+    if threading.current_thread() is threading.main_thread():
+        signal.signal(signal.SIGTERM, on_signal)
+        signal.signal(signal.SIGINT, on_signal)
+    thread = threading.Thread(target=server.serve_forever, args=(0.2,), name="gateway-serve",
+                              daemon=True)
+    thread.start()
+    try:
+        while not stop.wait(1.0):
+            if parent_pid and os.getppid() != parent_pid:
+                logger.info("supervising daemon (pid %s) is gone: stopping", parent_pid)
+                break
+            if not thread.is_alive():
+                break
+    finally:
+        server.shutdown()
+        server.server_close()
+        try:
+            if (read_serve_info(state_dir) or {}).get("pid") == os.getpid():
+                info_path.unlink()
+        except OSError:
+            pass
+        os.close(lock_fd)
+    return 0
 
 
 def default_state_dir() -> Path:
@@ -516,3 +801,108 @@ def wait_ready(url: str, deadline_s: float = 10.0) -> bool:
         except Exception:
             time.sleep(0.1)
     return False
+
+
+# Exit status of a gateway that found another one already serving its state
+# dir: the supervisor adopts that one instead of counting a failure
+EXIT_ALREADY_SERVED = 3
+EXIT_CONFIG = 2
+
+
+def serve_from_config(*, port: Optional[int] = None, host: Optional[str] = None,
+                      upstream_url: Optional[str] = None, upstream_key_env: Optional[str] = None,
+                      admin_key_env: Optional[str] = None, state_dir: Optional[str] = None,
+                      timeout: Optional[float] = None, supervised: bool = False,
+                      parent_pid: Optional[int] = None, out=None) -> int:
+    """Run the gateway with ``billing.gateway``'s settings (arguments override them).
+
+    What ``overcode gateway serve`` and the daemon's supervisor
+    (``python -m overcode.gateway_server``) both run. Returns the exit status;
+    messages go to ``out`` (stderr) and never hold a secret.
+    """
+    import sys
+
+    from .config import get_gateway_config
+    from .gateway import admin_key
+    from .secrets_store import SecretError
+
+    out = out or sys.stderr
+    cfg = get_gateway_config() or {}
+    for warning in cfg.get("warnings") or []:
+        print(f"config: {warning}", file=out)
+    ucfg = dict(cfg.get("upstream") or {})
+    if not ucfg:
+        from .config import _gateway_upstream
+        ucfg = _gateway_upstream(None, [])
+    if upstream_url:
+        ucfg["url"] = upstream_url
+    if upstream_key_env:
+        ucfg.update(auth="bearer" if ucfg.get("auth") == "none" else ucfg.get("auth"),
+                    key_env=upstream_key_env)
+    try:
+        if admin_key_env:
+            key = os.environ.get(admin_key_env) or ""
+            if not key:
+                print(f"error: ${admin_key_env} is not set", file=out)
+                return EXIT_CONFIG
+        else:
+            key = admin_key(cfg) or ""
+        if timeout:
+            ucfg["timeout_seconds"] = timeout
+        upstream = upstream_from_config(ucfg)
+        upstream.ssl_context()  # a bad CA bundle fails here, not on the first call
+    except (UpstreamError, SecretError) as e:
+        print(f"error: {e}", file=out)
+        return EXIT_CONFIG
+    port = port or cfg.get("port") or DEFAULT_PORT
+    host = host or cfg.get("bind") or "127.0.0.1"
+    directory = Path(state_dir) if state_dir else default_state_dir()
+    if serve_lock_held(directory):
+        info = read_serve_info(directory) or {}
+        print(f"a gateway already serves {directory} (pid {info.get('pid', '?')})", file=out)
+        return EXIT_ALREADY_SERVED
+    state = GatewayState(directory)
+    if cfg.get("mode") == "local" and host == cfg.get("bind") and port == cfg.get("port"):
+        url = cfg["url"]
+    else:
+        reach = "127.0.0.1" if host in ("0.0.0.0", "::", "*") else host
+        url = f"http://{'[' + reach + ']' if ':' in reach else reach}:{port}"
+    info = {"url": url, "port": port, "bind": host, "advertise_url": cfg.get("advertise_url") or url,
+            "fingerprint": config_fingerprint(cfg), "supervised": supervised,
+            "upstream": upstream.describe()}
+    try:
+        server = make_server(state, host=host, port=port, upstream=upstream, admin_key=key,
+                             info=info)
+    except OSError as e:
+        print(f"error: cannot listen on {host}:{port}: {e.strerror or e}", file=out)
+        return EXIT_CONFIG
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
+    print(f"overcode gateway on {url} (proxy /v1 -> {upstream.url}, auth {upstream.auth}; "
+          f"usage log {state.usage_path}; {len(state.agents)} agents, {len(state.offsets)} events)",
+          file=out, flush=True)
+    try:
+        return run(server, directory, info, parent_pid=parent_pid)
+    except ServeLockHeld as e:
+        server.server_close()
+        print(str(e), file=out)
+        return EXIT_ALREADY_SERVED
+
+
+def main(argv=None) -> int:
+    """``python -m overcode.gateway_server``: the gateway as the daemon runs it."""
+    import argparse
+
+    from .paths import mark_entry_point
+
+    mark_entry_point()
+    parser = argparse.ArgumentParser(description="overcode spend gateway (supervised)")
+    parser.add_argument("--supervised", action="store_true")
+    parser.add_argument("--parent-pid", type=int, default=None)
+    parser.add_argument("--state-dir", default=None)
+    args = parser.parse_args(argv)
+    return serve_from_config(supervised=args.supervised, parent_pid=args.parent_pid,
+                             state_dir=args.state_dir)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

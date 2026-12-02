@@ -876,6 +876,59 @@ def billing_findings(session_manager) -> List[str]:
     return findings
 
 
+def gateway_findings() -> List[str]:
+    """The spend gateway and its secrets: modes too open, config warnings, a gateway down.
+
+    Never prints a secret: only paths, modes and sources.
+    """
+    from . import secrets_store
+    from .config import get_gateway_config
+
+    findings = [f"secrets: {p}" for p in secrets_store.permission_problems()]
+    cfg = get_gateway_config()
+    if not cfg:
+        return findings
+    findings += [f"billing.gateway: {w}" for w in cfg.get("warnings") or []]
+    if cfg["mode"] != "local":
+        return findings
+    from .gateway_server import (UpstreamError, default_state_dir, read_serve_info,
+                                 resolve_upstream_key, serve_lock_held)
+    from .gateway_supervisor import read_info
+
+    ucfg = cfg["upstream"]
+    if ucfg["auth"] != "none":
+        try:
+            key, _ = resolve_upstream_key(ucfg)
+            if not key:
+                findings.append(f"spend gateway: upstream auth '{ucfg['auth']}' has no key "
+                                "(overcode gateway setup --key-file … or --key-from-env …)")
+        except (secrets_store.SecretError, UpstreamError) as e:
+            findings.append(f"spend gateway: {e}")
+    if ucfg.get("key_file"):
+        try:
+            mode = os.stat(ucfg["key_file"]).st_mode & 0o777
+            if mode & 0o007:
+                findings.append(f"spend gateway: key file {ucfg['key_file']} is world-readable "
+                                f"(mode {mode:o})")
+        except OSError:
+            pass
+    if ucfg.get("ca_bundle") and not os.path.isfile(ucfg["ca_bundle"]):
+        findings.append(f"spend gateway: CA bundle {ucfg['ca_bundle']} does not exist")
+    state_dir = default_state_dir()
+    if not serve_lock_held(state_dir):
+        last = (read_info(state_dir) or {}).get("last_exit") or {}
+        findings.append("spend gateway is down (billing.gateway: local): the monitor daemon "
+                        "starts it; overcode gateway status says why it stopped"
+                        + (f" (last exit code {last.get('code')}: {last.get('log')})"
+                           if last else ""))
+    else:
+        info = read_serve_info(state_dir) or {}
+        if info.get("port") and info.get("port") != cfg["port"]:
+            findings.append(f"spend gateway serves port {info['port']} but config says "
+                            f"{cfg['port']}: it restarts on the daemon's next tick")
+    return findings
+
+
 def storage_findings(report: dict, *, terminated_grace_seconds: float = 0.0) -> List[str]:
     """Warnings about a ``storage_report``: agents/ far above the live count, and why."""
     findings = []

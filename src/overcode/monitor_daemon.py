@@ -1657,6 +1657,7 @@ class MonitorDaemon:
             self._refund_done_children(newly_done)
         self.housekeeping.maybe_rotate_history(now)
         self.housekeeping.maybe_refresh_model_metadata(now)
+        self.housekeeping.maybe_supervise_gateway()
         self.housekeeping.maybe_sync_gateway(self.session_manager)
         if self.transcripts is not None:
             self.transcripts.tick()
@@ -2609,6 +2610,7 @@ class MonitorDaemon:
                     self.log.warn(f"quota token stream not flushed at shutdown: {e}")
             self.presence.stop()
             self.namer.shutdown()
+            self.housekeeping.stop_gateway()
             if self._engine is not None:
                 self._engine.stop()
             self.state.status = "stopped"

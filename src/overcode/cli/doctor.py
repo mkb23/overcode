@@ -310,6 +310,13 @@ def _print_storage(session: str, session_manager) -> None:
     for finding in storage_findings(report, terminated_grace_seconds=grace):
         rprint(f"[yellow]⚠[/yellow] {finding}")
     try:
+        from ..doctor import gateway_findings
+
+        for finding in gateway_findings():
+            rprint(f"[yellow]⚠[/yellow] {finding}")
+    except Exception as e:
+        rprint(f"[yellow]⚠[/yellow] spend gateway check failed: {e}")
+    try:
         from ..doctor import billing_findings
 
         for finding in billing_findings(session_manager):

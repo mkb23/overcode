@@ -2,7 +2,7 @@
 Spend commands: record what an agent's evals and sims spent (experiment billing).
 """
 
-from typing import Annotated, Optional
+from typing import Annotated, List, Optional
 
 import typer
 from rich import print as rprint
@@ -357,3 +357,72 @@ def _push_now(manager) -> None:
         import sys
         print(f"The gateway was not told yet ({e}): the token works after its next sync",
               file=sys.stderr)
+
+
+@spend_app.command("run", context_settings={"ignore_unknown_options": True,
+                                            "allow_interspersed_args": False})
+def spend_run(
+    command: Annotated[List[str], typer.Argument(help="The command to run, after --")],
+    token: Annotated[Optional[str], typer.Option("--token", help="Bill this gateway token (default: $OVERCODE_GATEWAY_TOKEN, else the agent's)")] = None,
+    sub: Annotated[Optional[str], typer.Option("--sub", help="Bill a sub-token for this subagent label (issued now)")] = None,
+    agent: Annotated[Optional[str], typer.Option("--agent", "-a", help="Bill this agent (default: this process's agent)")] = None,
+):
+    """Run a command with the spend gateway's variables set: its LLM calls are metered.
+
+    \b
+        overcode spend run -- python eval.py
+        overcode spend run --sub sweep -- python sweep.py
+        overcode spend run --agent exp1 -- python eval.py      # from cron, nohup, a container
+
+    Sets OPENAI_BASE_URL and OPENAI_API_KEY (the token) and
+    OVERCODE_GATEWAY_TOKEN, then replaces itself with the command. Works
+    where nothing inherited an agent's env (cron, nohup, ssh, containers).
+    """
+    import os
+
+    from ..config import get_gateway_config
+    from ..external_spend import RecordError, resolve_target, resolve_token
+    from ..gateway import TOKEN_VAR, issue_sub, parse_token, token_env, token_for
+    from ..session_manager import SessionManager
+
+    if not command:
+        rprint("[red]Error: give the command after --, like: overcode spend run -- python eval.py[/red]")
+        raise typer.Exit(code=2)
+    cfg = get_gateway_config()
+    if not cfg:
+        rprint("[red]Error: no spend gateway configured: overcode gateway setup[/red]")
+        raise typer.Exit(code=1)
+    manager = SessionManager()
+    ledger = manager.ledger.dir
+    try:
+        if token:
+            target, _ = resolve_token(manager, token)
+            agent_id = target.agent_id
+        else:
+            agent_id = None
+            env_token = (os.environ.get(TOKEN_VAR) or "").strip()
+            if not agent and env_token:
+                parsed = parse_token(ledger, env_token)
+                if parsed is None:
+                    raise RecordError(f"${TOKEN_VAR} does not verify (not one of this overcode's)")
+                agent_id = parsed[0]
+                token = env_token
+            if agent_id is None:
+                target = resolve_target(manager, agent=agent)
+                if not target.agent_id:
+                    raise RecordError("give --agent or --token")
+                agent_id = target.agent_id
+                token = token_for(ledger, agent_id)
+            if sub:
+                token = issue_sub(ledger, agent_id, sub)
+                _push_now(manager)
+    except (RecordError, ValueError) as e:
+        rprint(f"[red]Error: {e}[/red]")
+        raise typer.Exit(code=1)
+    env = dict(os.environ)
+    env.update(token_env(cfg, token, agent_id))
+    try:
+        os.execvpe(command[0], command, env)
+    except OSError as e:
+        rprint(f"[red]Error: cannot run {command[0]}: {e.strerror or e}[/red]")
+        raise typer.Exit(code=127)

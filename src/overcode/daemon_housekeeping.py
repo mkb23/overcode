@@ -95,6 +95,8 @@ class Housekeeping:
         self.gateway_thread: Optional[threading.Thread] = None
         self.last_gateway_sync: Optional[float] = None
         self.gateway_failing = False
+        # The local gateway this daemon keeps running (billing.gateway: local)
+        self.gateway_supervisor = None
 
     def due(self, now: datetime) -> bool:
         """Wall-clock replacement for ``loop_count % 60 == 0``.
@@ -426,6 +428,35 @@ class Housekeeping:
                                   name="gateway-sync", daemon=True)
         self.gateway_thread = thread
         thread.start()
+
+    def maybe_supervise_gateway(self) -> None:
+        """Keep the local spend gateway running (``gateway_supervisor``).
+
+        A cached config read and a ``poll()`` per tick while it runs.
+        """
+        try:
+            from .config import get_gateway_config
+
+            cfg = get_gateway_config()
+        except Exception:
+            return
+        if self.gateway_supervisor is None:
+            if not cfg or cfg.get("mode") != "local":
+                return
+            from .gateway_supervisor import GatewaySupervisor
+            self.gateway_supervisor = GatewaySupervisor(self.log)
+        try:
+            self.gateway_supervisor.tick(cfg)
+        except Exception as e:
+            self.log.warn(f"Spend gateway supervision failed: {e}")
+
+    def stop_gateway(self) -> None:
+        """Stop the gateway this daemon runs: the daemon is shutting down."""
+        if self.gateway_supervisor is not None:
+            try:
+                self.gateway_supervisor.stop()
+            except Exception as e:
+                self.log.warn(f"Spend gateway not stopped: {e}")
 
     def _run_gateway_sync(self, session_manager, cfg) -> None:
         try:

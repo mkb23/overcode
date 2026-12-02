@@ -43,6 +43,7 @@ _DAEMON_MODULES = (
     "overcode.supervisor_daemon",
     "overcode.web_server_runner",
     "overcode.presence_logger",
+    "overcode.gateway_server",
 )
 _blocked_spawns: list[str] = []
 _real_popen_init = subprocess.Popen.__init__

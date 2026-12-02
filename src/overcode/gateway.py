@@ -231,13 +231,26 @@ def worker_env(cfg: Optional[Mapping], ledger_dir: Path, agent_id: Optional[str]
     if not cfg or not agent_id or not (cfg.get("env") or cfg.get("url")):
         return {}
     token = token_for(ledger_dir, agent_id)
-    out = {TOKEN_VAR: token}
     skip = cfg.get("skip_backends")
     skip = DEFAULT_SKIP_BACKENDS if skip is None else skip
     if backend is not None and backend in skip:
-        return out
+        return {TOKEN_VAR: token}
+    return token_env(cfg, token, agent_id)
+
+
+def token_env(cfg: Mapping, token: str, agent_id: str = "") -> Dict[str, str]:
+    """Every gateway variable for ``token``: ``OVERCODE_GATEWAY_TOKEN`` and
+    ``billing.gateway.env`` with ``{token}``, ``{agent_id}`` and ``{url}`` (the
+    advertised URL) substituted. What ``overcode spend run`` sets.
+
+    Increment 1 covers the OpenAI family (``OPENAI_BASE_URL`` /
+    ``OPENAI_API_KEY``); the Anthropic and Bedrock families join here.
+    """
+    out = {TOKEN_VAR: token}
+    url = cfg.get("advertise_url") or cfg.get("url") or ""
     for name, value in (cfg.get("env") or {}).items():
-        out[name] = value.replace("{token}", token).replace("{agent_id}", agent_id)
+        out[name] = (value.replace("{token}", token).replace("{agent_id}", agent_id)
+                     .replace("{url}", url))
     return out
 
 
@@ -251,6 +264,19 @@ def configured_worker_env(ledger_dir: Path, agent_id: Optional[str],
     except Exception as e:  # never fail a launch for the gateway
         logger.warning("gateway env not set: %s", e)
         return {}
+
+
+def admin_key(cfg: Mapping, env: Optional[Mapping[str, str]] = None) -> Optional[str]:
+    """The gateway's admin secret: ``admin_key_file``, else ``$admin_key_env``
+    when set, else ``~/.overcode/secrets/gateway-admin`` (generated on first
+    use, so the daemon and ``gateway serve`` agree with no shell profile)."""
+    from . import secrets_store
+
+    value, _ = secrets_store.resolve(file=cfg.get("admin_key_file"),
+                                     env=cfg.get("admin_key_env"),
+                                     store=secrets_store.GATEWAY_ADMIN, generate=True,
+                                     environ=env)
+    return value
 
 
 # ── the API ─────────────────────────────────────────────────────────────
@@ -268,8 +294,7 @@ class GatewayClient:
     def from_config(cls, cfg: Mapping, env: Optional[Mapping[str, str]] = None) -> "GatewayClient":
         if not cfg.get("url"):
             raise GatewayError("billing.gateway.url is not set")
-        env = os.environ if env is None else env
-        return cls(cfg["url"], env.get(cfg.get("admin_key_env") or ""), cfg.get("timeout_seconds", 10.0))
+        return cls(cfg["url"], admin_key(cfg, env), cfg.get("timeout_seconds", 10.0))
 
     def _call(self, method: str, path: str, body=None):
         data = json.dumps(body).encode() if body is not None else None
