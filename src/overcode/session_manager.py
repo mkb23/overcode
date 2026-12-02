@@ -54,6 +54,12 @@ class SessionStats:
     # budget is charged both (``budget_gate.charged_cost``)
     external_cost_usd: float = 0.0
     external_tokens: int = 0
+    # Its split: by category (llm, compute, storage, other), by the
+    # subagent a sub-token named, and its direct gateway spend's times
+    # ([minute epoch, usd], for the "probably <subagent>" hint)
+    external_by_category: Dict[str, float] = field(default_factory=dict)
+    external_by_sub: Dict[str, float] = field(default_factory=dict)
+    external_direct_times: List[list] = field(default_factory=list)
 
     # State tracking
     current_state: str = "running"  # running, waiting_user, waiting_approval, waiting_heartbeat

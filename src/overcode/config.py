@@ -1048,7 +1048,8 @@ def get_billing_config() -> dict:
 
 # billing.gateway: the corp LLM gateway evals and sims spend through
 # (docs/design/experiment-billing.md)
-GATEWAY_KEYS = ("url", "admin_key_env", "env", "sync_seconds", "timeout_seconds")
+GATEWAY_KEYS = ("url", "admin_key_env", "env", "sync_seconds", "timeout_seconds",
+                "skip_backends")
 GATEWAY_ADMIN_KEY_ENV = "OVERCODE_GATEWAY_KEY"
 
 
@@ -1066,8 +1067,11 @@ def get_gateway_config() -> Optional[dict]:
               OPENAI_API_KEY: "{token}"
             sync_seconds: 30
             timeout_seconds: 10
+            skip_backends: [codex, opencode, opencode2, hermes, grok]   # the default
 
-    ``env`` values may use ``{token}`` (the agent's gateway token) and
+    ``skip_backends``: backends whose own conversations read the ``env``
+    variables (OPENAI_*): their agents get only OVERCODE_GATEWAY_TOKEN, so
+    their own traffic is not metered (and billed twice). ``env`` values may use ``{token}`` (the agent's gateway token) and
     ``{agent_id}``. Never raises: a malformed entry is dropped with a
     warning in ``warnings``; no ``url`` and no ``env`` is no gateway.
     """
@@ -1097,6 +1101,20 @@ def get_gateway_config() -> Optional[dict]:
         env[name] = str(value)
     if not url and not env:
         return None
+    skip = cfg.get("skip_backends")
+    if skip is not None:
+        if isinstance(skip, str):
+            skip = [skip]
+        if not isinstance(skip, list) or not all(isinstance(b, str) for b in skip):
+            warnings.append("billing.gateway.skip_backends: should be a list of backend names "
+                            "— default used")
+            skip = None
+        else:
+            from .backends import _BACKENDS
+            for name in skip:
+                if name not in _BACKENDS:
+                    warnings.append(f"billing.gateway.skip_backends: unknown backend '{name}'")
+            skip = [b.strip() for b in skip]
     key_env = cfg.get("admin_key_env") or GATEWAY_ADMIN_KEY_ENV
     if not isinstance(key_env, str):
         warnings.append("billing.gateway.admin_key_env: should be a variable name — default used")
@@ -1105,7 +1123,7 @@ def get_gateway_config() -> Optional[dict]:
             "env": env,
             "sync_seconds": _non_negative(cfg.get("sync_seconds", 30), 30.0) or 30.0,
             "timeout_seconds": _non_negative(cfg.get("timeout_seconds", 10), 10.0) or 10.0,
-            "warnings": warnings}
+            "skip_backends": skip, "warnings": warnings}
 
 
 def get_billing_defaults() -> dict:

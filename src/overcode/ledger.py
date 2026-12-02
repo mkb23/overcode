@@ -145,6 +145,11 @@ def _count(entry: dict, row: dict, amounts: Dict[str, float], sign: int = 1) -> 
         entry["runs"] = entry.get("runs", 0) + sign
         entry["ext_cost"] = entry.get("ext_cost", 0.0) + sign * float(amounts.get("cost", 0) or 0)
         entry["ext_tokens"] = entry.get("ext_tokens", 0) + sign * int(amounts.get("tokens", 0) or 0)
+        # By category (llm, compute, storage, other); rows from before
+        # categories were evals: llm
+        cat = row.get("category") or "llm"
+        by = entry.setdefault("ext_by", {})
+        by[cat] = by.get(cat, 0.0) + sign * float(amounts.get("cost", 0) or 0)
     else:
         entry["agents"] = entry.get("agents", 0) + sign
 
@@ -714,7 +719,8 @@ class Ledger:
             entry = codes.setdefault(code, _new_entry())
             for name in AMOUNTS:
                 entry[name] = entry.get(name, 0) - previous.get(name, 0)
-            _count(entry, {"external": closed[key].get("ext")}, previous, -1)
+            _count(entry, {"external": closed[key].get("ext"), "category": closed[key].get("cat")},
+                   previous, -1)
             if closed[key].get("bg"):
                 entry["background"] = entry.get("background", 0) - 1
             del closed[key]
@@ -734,6 +740,8 @@ class Ledger:
                            "seq": int(row.get("seq", 0))}
             if is_external(row):
                 closed[key]["ext"] = True
+                if row.get("category"):
+                    closed[key]["cat"] = row["category"]
             if row.get("claude_bg"):
                 entry["background"] = entry.get("background", 0) + 1
                 closed[key]["bg"] = True
@@ -804,6 +812,7 @@ class Ledger:
             report[code] = {name: entry.get(name, 0) for name in AMOUNTS}
             for name in ("agents", "runs", "ext_cost", "ext_tokens", "background"):
                 report[code][name] = entry.get(name, 0)
+            report[code]["ext_by"] = dict(entry.get("ext_by") or {})
             report[code]["running"] = 0
         for row in totals["open"].values():
             code = row_code(row)

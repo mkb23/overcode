@@ -159,7 +159,8 @@ class SpendMeter:
                                   input="\n".join(lines) + "\n", capture_output=True,
                                   text=True, timeout=60)
             answer = json.loads(done.stdout.strip().splitlines()[-1]) if done.stdout.strip() else {}
-            if done.returncode != 0:
+            # 3: recorded, and the agent's tree is now at or over its budget
+            if done.returncode not in (0, 3):
                 error = answer.get("error") if isinstance(answer, dict) else None
                 raise RuntimeError(error or done.stderr.strip() or f"exit {done.returncode}")
         except Exception as e:  # keep the usage for the next flush
@@ -175,7 +176,7 @@ class SpendMeter:
             return self.last
         self.last = answer[-1] if isinstance(answer, list) and answer else answer
         if isinstance(self.last, dict):
-            self.over_budget = bool(self.last.get("over_budget"))
+            self.over_budget = bool(self.last.get("over_budget")) or done.returncode == 3
         if self.stop_on_budget and self.over_budget:
             raise OverBudget(self._budget_message())
         return self.last

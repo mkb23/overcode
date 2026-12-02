@@ -36,6 +36,7 @@ the answer says whether it is now over its budget
 from __future__ import annotations
 
 import json
+import re
 import os
 import socket
 import time
@@ -54,6 +55,16 @@ RUN_PREFIX = "ext:"
 # forget its closed share then too, so a later record starts afresh)
 FORGET_DAYS = ledger_mod.CLOSED_KEEP_DAYS
 _USAGE_KEYS = ("in", "out", "cw", "cr")
+
+# What external spend was on (``--category``); gateway usage is llm
+CATEGORY_LLM = "llm"
+CATEGORIES = (CATEGORY_LLM, "compute", "storage", "other")
+# Idempotency keys recorded (``Item.key``): one JSON line each, kept as long
+# as the ledger (a cron job's retry a year later is still a no-op)
+KEYS_NAME = "spend_keys.jsonl"
+# The direct gateway spend's times an agent keeps, for the "probably
+# <subagent>" hint: (minute, usd) buckets, newest last
+DIRECT_TIMES_KEEP = 120
 
 
 class RecordError(ValueError):
@@ -202,7 +213,7 @@ def _row(run_id: str, run: dict, *, now: datetime, source: Optional[dict]) -> di
         "tok_cw": int(cum["cw"]), "tok_cr": int(cum["cr"]), "px": None,
         "base_cost": float(base["cost"]), "base_tokens": _tokens(base),
         "base_usage": {k: int(base.get(k, 0) or 0) for k in _USAGE_KEYS},
-        "kind": "final", "external": True,
+        "kind": "final", "external": True, "category": run.get("category") or CATEGORY_LLM,
         "provider": run.get("provider"), "priced": run.get("priced"),
         **({"source": source} if source else {}),
     }
@@ -215,12 +226,81 @@ def default_source() -> dict:
 
 @dataclass
 class Item:
-    """One amount to record in a batch (``record_batch``)."""
+    """One amount to record in a batch (``record_batch``).
+
+    ``category``: llm, compute, storage or other (default: llm for tokens,
+    other for a bare cost). ``sub``: the subagent label a sub-token named
+    (its spend is that subagent's); ``direct``: the agent's own gateway
+    token (direct eval spend). ``at``: when it was spent (epoch seconds).
+    ``key``: an idempotency key; an item whose key was recorded before is
+    not recorded again (``duplicate`` in its answer).
+    """
     target: Target
     spend: Spend
     run: Optional[str] = None
     label: Optional[str] = None
     source: Optional[dict] = None
+    category: Optional[str] = None
+    sub: Optional[str] = None
+    at: Optional[float] = None
+    direct: bool = False
+    key: Optional[str] = None
+    note: Optional[str] = None
+
+
+def category_of(item: "Item") -> str:
+    if item.category:
+        return item.category
+    return CATEGORY_LLM if item.spend.usd is None else "other"
+
+
+def _keys_path(ledger):
+    return ledger.dir / KEYS_NAME
+
+
+def _recorded_keys(ledger) -> Dict[str, dict]:
+    out: Dict[str, dict] = {}
+    try:
+        with open(_keys_path(ledger), encoding="utf-8") as f:
+            for line in f:
+                try:
+                    entry = json.loads(line)
+                except ValueError:
+                    continue  # a torn last line
+                if isinstance(entry, dict) and isinstance(entry.get("k"), str):
+                    out[entry["k"]] = entry
+    except OSError:
+        pass
+    return out
+
+
+def _append_keys(ledger, entries: List[dict]) -> None:
+    if not entries:
+        return
+    with open(_keys_path(ledger), "a", encoding="utf-8") as f:
+        f.write("".join(json.dumps(e, sort_keys=True) + "\n" for e in entries))
+        f.flush()
+        os.fsync(f.fileno())
+
+
+def _bump(stats: dict, field: str, key: str, cost: float) -> None:
+    by = stats.get(field)
+    by = dict(by) if isinstance(by, dict) else {}
+    by[key] = round(float(by.get(key, 0.0) or 0.0) + cost, 6)
+    stats[field] = by
+
+
+def _note_direct(stats: dict, at: float, cost: float) -> None:
+    """Add a direct gateway spend to its minute's bucket (``external_direct_times``)."""
+    minute = int(at // 60) * 60
+    times = [list(x) for x in (stats.get("external_direct_times") or [])
+             if isinstance(x, (list, tuple)) and len(x) == 2]
+    if times and times[-1][0] == minute:
+        times[-1][1] = round(times[-1][1] + cost, 6)
+    else:
+        times.append([minute, round(cost, 6)])
+        times.sort(key=lambda x: x[0])
+    stats["external_direct_times"] = times[-DIRECT_TIMES_KEEP:]
 
 
 def record(manager, spend: Spend, *, agent: Optional[str] = None, code: Optional[str] = None,
@@ -261,6 +341,9 @@ def record_batch(manager, items, *, now: Optional[datetime] = None,
     with manager._state_transaction() as txn:
         state = txn.state
         with ledger.locked():
+            seen_keys = _recorded_keys(ledger) if any(i.key for i in items) else {}
+            new_keys: List[dict] = []
+            notes: Dict[str, List[tuple]] = {}  # agent -> (category, sub, direct, at, cost)
             data = _load_state(ledger)
             data.setdefault("cursors", {})
             # Rows a crash kept from the ledger last time
@@ -270,6 +353,16 @@ def record_batch(manager, items, *, now: Optional[datetime] = None,
             agents: Dict[str, float] = {}
             for item in items:
                 target, spend = item.target, item.spend
+                if item.key and item.key in seen_keys:
+                    was = seen_keys[item.key]
+                    outs.append({"duplicate": True, "key": item.key, "run": was.get("run"),
+                                 "sid": RUN_PREFIX + str(was.get("run")), "agent": target.agent_id,
+                                 "agent_name": target.agent_name, "cost": 0.0,
+                                 "recorded_cost": was.get("cost"), "recorded_at": was.get("t"),
+                                 "code": None, "code_name": was.get("code_name"),
+                                 "priced": None, "provider": None, "run_cost": None,
+                                 "_tokens": 0})
+                    continue
                 run_id = (item.run or "").strip() or uuid.uuid4().hex[:12]
                 record_ = state.get(target.agent_id) if target.agent_id else None
                 if record_ is None and target.agent_id and not target.live:
@@ -299,7 +392,10 @@ def record_batch(manager, items, *, now: Optional[datetime] = None,
                 cum["cost"] = float(cum.get("cost", 0.0)) + cost
                 for k, v in spend.usage().items():
                     cum[k] = int(cum.get(k, 0) or 0) + v
+                category = category_of(item)
                 entry.update(cum=cum, code=code_key, code_is_id=is_code_id(code_key),
+                             category=category if entry.get("category") in (None, category)
+                             else "mixed",
                              code_name=code_name, agent=target.agent_id or entry.get("agent"),
                              name=item.label or entry.get("name") or run_id,
                              model=spend.model or entry.get("model"), provider=provider,
@@ -309,7 +405,14 @@ def record_batch(manager, items, *, now: Optional[datetime] = None,
                 touched[run_id] = (entry, item.source)
                 if target.agent_id:
                     agents[target.agent_id] = agents.get(target.agent_id, 0.0) + cost
-                outs.append({"run": run_id, "sid": RUN_PREFIX + run_id,
+                    notes.setdefault(target.agent_id, []).append(
+                        (category, item.sub, item.direct,
+                         item.at if item.at is not None else now.timestamp(), cost))
+                if item.key:
+                    seen_keys[item.key] = {"k": item.key, "t": stamp(now), "run": run_id,
+                                           "cost": round(cost, 6), "code_name": code_name}
+                    new_keys.append(seen_keys[item.key])
+                outs.append({"run": run_id, "category": category, "sid": RUN_PREFIX + run_id,
                              "agent": target.agent_id, "agent_name": target.agent_name,
                              "code": code_key, "code_name": code_name, "cost": cost,
                              "priced": priced, "provider": provider,
@@ -319,6 +422,9 @@ def record_batch(manager, items, *, now: Optional[datetime] = None,
                 data["cursors"][cursor[0]] = cursor[1]
             # Run state (and cursor) first: a crash before the rows is healed next batch
             _save_state(ledger, data, now)
+            # Then the keys: a crash before them could record a retry again,
+            # never lose a record
+            _append_keys(ledger, new_keys)
             rows = [_row(rid, run, now=now, source=None) for rid, run in heal
                     if rid not in touched]
             rows += [_row(rid, entry, now=now, source=source)
@@ -342,10 +448,18 @@ def record_batch(manager, items, *, now: Optional[datetime] = None,
             before = float(stats.get("external_cost_usd", 0.0) or 0.0)
             # The runs' total heals a write a crash lost; never below what it was
             stats["external_cost_usd"] = max(before + cost, totals.get(agent_id, 0.0))
+            for category, sub, direct, at, amount in notes.get(agent_id, ()):
+                _bump(stats, "external_by_category", category, amount)
+                if sub:
+                    _bump(stats, "external_by_sub", sub, amount)
+                elif direct:
+                    _note_direct(stats, at, amount)
             txn.dirty = True
         for out in outs:
             tokens = out.pop("_tokens")
             live = state.get(out["agent"]) if out["agent"] else None
+            if out.get("duplicate"):
+                tokens = 0
             if live is None:
                 out.update(external_cost=None, charged=None, budget=None, over_budget=False)
                 continue
@@ -356,3 +470,106 @@ def record_batch(manager, items, *, now: Optional[datetime] = None,
             out.update(external_cost=stats["external_cost_usd"], charged=charged, budget=budget,
                        over_budget=budget > 0 and charged >= budget)
     return outs
+
+
+# ── miscellaneous spend from the CLI: rates, periods, keys ──────────────
+
+_UNIT_SECONDS = {"s": 1, "sec": 1, "m": 60, "min": 60, "h": 3600, "hr": 3600, "hour": 3600,
+                 "d": 86400, "day": 86400, "w": 604800, "week": 604800,
+                 "mo": 2592000, "month": 2592000}
+_DURATION = re.compile(r"(\d+(?:\.\d+)?)\s*(mo|month|week|w|day|d|hour|hr|h|min|m|sec|s)",
+                       re.I)
+
+
+def parse_rate(text: str) -> float:
+    """A rate as dollars per second: ``2.40/h``, ``$0.05/min``, ``40/day`` (bare: per hour)."""
+    raw = (text or "").strip().lower().lstrip("$")
+    amount, _, unit = raw.partition("/")
+    try:
+        value = float(amount)
+    except ValueError:
+        raise RecordError(f"not a rate: {text!r} (like 2.40/h)") from None
+    unit = unit.strip() or "h"
+    seconds = _UNIT_SECONDS.get(unit)
+    if seconds is None:
+        raise RecordError(f"unknown rate unit in {text!r}: use s, min, h, day, week or month")
+    if value < 0:
+        raise RecordError(f"a rate must be >= 0, not {text!r}")
+    return value / seconds
+
+
+def parse_duration(text: str) -> float:
+    """Seconds in ``1h``, ``30m``, ``1h30m``, ``1d``, or ISO ``PT1H30M``."""
+    raw = (text or "").strip()
+    iso = re.fullmatch(r"P(?:(\d+)D)?(?:T(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?"
+                       r"(?:(\d+(?:\.\d+)?)S)?)?", raw.upper())
+    if iso and any(iso.groups()):
+        d, h, m, sec = (float(g) if g else 0.0 for g in iso.groups())
+        return d * 86400 + h * 3600 + m * 60 + sec
+    pos, total = 0, 0.0
+    for match in _DURATION.finditer(raw):
+        if raw[pos:match.start()].strip():
+            break
+        total += float(match.group(1)) * _UNIT_SECONDS[match.group(2).lower()]
+        pos = match.end()
+    if pos == 0 or raw[pos:].strip() or total <= 0:
+        raise RecordError(f"not a duration: {text!r} (like 1h, 30m, 1d or PT1H)")
+    return total
+
+
+def _parse_when(text: str) -> datetime:
+    try:
+        when = datetime.fromisoformat(text.strip().replace("Z", "+00:00"))
+    except ValueError:
+        raise RecordError(f"not a time: {text!r} (ISO, like 2026-12-02T18:00)") from None
+    return when if when.tzinfo else when.astimezone()  # naive: local time
+
+
+def parse_period(text: str) -> Tuple[datetime, float]:
+    """``<start>/<duration>`` or ``<start>/<end>`` (ISO times): (start, seconds)."""
+    start_text, slash, rest = (text or "").partition("/")
+    if not slash or not start_text.strip() or not rest.strip():
+        raise RecordError(f"not a period: {text!r} (like 2026-12-02T18:00/1h)")
+    start = _parse_when(start_text)
+    try:
+        seconds = parse_duration(rest)
+    except RecordError:
+        end = _parse_when(rest)
+        seconds = (end - start).total_seconds()
+    if seconds <= 0:
+        raise RecordError(f"a period must end after it starts: {text!r}")
+    return start, seconds
+
+
+def period_key(start: datetime, seconds: float) -> str:
+    """A period's canonical form (UTC start, whole seconds): the same however it was written."""
+    from datetime import timezone
+    return f"{start.astimezone(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}/{int(round(seconds))}s"
+
+
+def rate_cost(rate_per_second: float, seconds: float) -> float:
+    return round(rate_per_second * seconds, 6)
+
+
+def safe_run_id(text: str) -> str:
+    """A run id from free text (a resource name and who it bills to)."""
+    return re.sub(r"[^A-Za-z0-9_.@-]+", "-", text).strip("-")[:120] or uuid.uuid4().hex[:12]
+
+
+def resolve_token(manager, token: str) -> Tuple[Target, Optional[str]]:
+    """Who a gateway token bills: (the agent, live or archived; the sub label or None).
+
+    Checked locally (the token's MAC), no gateway needed. RecordError for a
+    token that does not verify or whose agent is gone from every record.
+    """
+    from .gateway import parse_token
+
+    parsed = parse_token(manager.ledger.dir, (token or "").strip())
+    if parsed is None:
+        raise RecordError("that gateway token does not verify (not one of this overcode's)")
+    agent_id, sub = parsed
+    found = _find_agent(manager, agent_id)
+    if found is None:
+        raise RecordError(f"the token's agent ({agent_id}) is in no live or archived record")
+    return Target(agent_id=found["id"], agent_name=found.get("name"),
+                  live=bool(found.get("_live")), record=found), sub

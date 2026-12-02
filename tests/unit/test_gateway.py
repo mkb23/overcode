@@ -87,8 +87,9 @@ class TestTokens:
 
     def test_the_env_carries_the_agents_token(self, sm):
         env = gateway.worker_env(CFG, sm.ledger.dir, "agent-1")
-        assert env == {"OPENAI_BASE_URL": "https://gw.invalid/v1",
-                       "OPENAI_API_KEY": token_for(sm.ledger.dir, "agent-1")}
+        token = token_for(sm.ledger.dir, "agent-1")
+        assert env == {"OPENAI_BASE_URL": "https://gw.invalid/v1", "OPENAI_API_KEY": token,
+                       "OVERCODE_GATEWAY_TOKEN": token}
 
     def test_no_gateway_no_env(self, sm):
         assert gateway.worker_env(None, sm.ledger.dir, "a") == {}

@@ -450,7 +450,8 @@ class AgentLauncher(AgentIOMixin, RenameMixin, AgentLifecycleMixin):
         # The spend gateway's variables (billing.gateway.env): every process
         # the agent spawns reaches the gateway by this agent's token
         from .gateway import configured_worker_env
-        for key, value in configured_worker_env(self.sessions.ledger.dir, spec.session_id).items():
+        for key, value in configured_worker_env(self.sessions.ledger.dir, spec.session_id,
+                                                backend.name).items():
             env[key] = shlex.quote(value)
 
         if spec.wrapper:
