@@ -330,6 +330,7 @@ overcode report --status <success|failure> [--reason <text>]
 |--------|-------|-------------|
 | `--status` | `-s` | **Required.** `success` or `failure` |
 | `--reason` | `-r` | Optional explanation |
+| `--force` | | Report even while this agent's child agents or jobs are still running (refused otherwise, exit 1) |
 
 The command reads `OVERCODE_SESSION_NAME` and `OVERCODE_TMUX_SESSION` from the environment (automatically set for all agents launched by overcode).
 
@@ -609,7 +610,7 @@ overcode web [options]
 | `--stop` | | Stop the running API server |
 | `--session` | | Tmux session name |
 
-Starts the server in the background and exits immediately. If already running, shows the current URL. Use `--stop` to stop a running server. Same toggle as the TUI `w` key.
+Starts the server in the background and exits immediately. If already running, shows the current URL. Use `--stop` to stop a running server. Same toggle as the TUI's "API server (sisters)" palette command.
 
 Routes: `GET /api/status`, `GET /api/agents/{name}/status`,
 `GET /api/timeline/raw`, `GET /health`, and the control routes under
