@@ -293,8 +293,15 @@ it publishes `ext_usd` and `ext_by`.
   `cli/agent.py` (`list --ext`).
 - The skill's "Spend outside your conversation" section.
 - `scripts/demo_experiment_billing.py`: the acceptance demo.
-- Fix found on the way: the shell backend's launch line put `exec` after
-  `env -u …`, which fails. Broken since 174f140 (on main too).
+- Fixes found on the way (both on main too):
+  - the shell backend's launch line put `exec` after `env -u …`, which
+    fails. Broken since 174f140.
+  - a shell row adopted Claude background sessions (🌙) by directory or
+    repository, and their spend was billed to its code: a terminal sitting
+    in a repo took every `claude --bg` session there. A shell row runs no
+    Claude, so now only its hooks or a conversation id give it one
+    (`claude_bg.FleetAgent.by_place`). The demo caught it, through real
+    🌙 sessions in this repo ($98 of "own" spend on two shell agents).
 
 ## 8. Phase B (not built): weft tasks
 

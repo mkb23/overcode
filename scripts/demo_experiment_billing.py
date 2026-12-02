@@ -318,19 +318,42 @@ class Demo:
         step("7a overcode billing: own vs external, by category",
              "external" in billing.stdout and "compute" in billing.stdout
              and "storage" in billing.stdout and "llm" in billing.stdout)
-        lst = self.oc("list", "--low", "--ext")
-        split = self.oc("list", "--low", "--ext-split")
+        # Both agents are shell rows with no model: their own spend, and the
+        # code's own (non-external) spend, must be exactly $0. A Claude
+        # background session in the repo they sit in once leaked in here
+        # by directory (fixed: claude_bg.FleetAgent.by_place)
+        codes = json.loads(self.oc("billing", "--json").stdout)["codes"]
+        code = next(c for c in codes.values() if c.get("name") == "demo-exp")
+        own_code = code["cost"] - code.get("ext_cost", 0.0)
+        s = self.sessions()
+        own_agents = {n: s[n]["stats"]["estimated_cost_usd"] for n in ("demo-lead", "demo-child")}
+        step("7b own spend is $0: both agents and the code's own total",
+             all(v == 0 for v in own_agents.values()) and abs(own_code) < 1e-12
+             and not code.get("background"),
+             f"agents' own {own_agents}; code own ${own_code:.6f}, agents {code.get('agents')}, "
+             f"background {code.get('background')}, external ${code.get('ext_cost', 0):.6f}")
+        wide = dict(self.env, COLUMNS="250")
+        lst = subprocess.run(["overcode", "list", "--low", "--ext"], env=wide, capture_output=True,
+                             text=True, timeout=120)
+        split = subprocess.run(["overcode", "list", "--low", "--ext-split"], env=wide,
+                               capture_output=True, text=True, timeout=120)
         print(lst.stdout)
         print(split.stdout)
-        step("7b overcode list --ext / --ext-split", "EXT" in lst.stdout
-             and "COMPUT" in split.stdout.upper() and "LLM" in split.stdout.upper(),
-             "")
+        cats = {"STORAG", "COMPUT", "OTHER", "LLM"}  # the four categories with data
+        heads = split_headers(split.stdout)
+        step("7c overcode list --ext-split: exactly one column per category, no +N",
+             "EXT" in split_headers(lst.stdout) and cats <= heads
+             and not any(h.startswith(("EXT", "+")) for h in heads),
+             f"--ext-split headers: {sorted(heads)}")
         tui = subprocess.run([sys.executable, "-c", TUI_RENDER], env=self.env, capture_output=True,
                              text=True, timeout=120)
         print(tui.stdout[-3000:])
-        step("7c TUI: EXT hover split and the expanded category columns (headless render)",
-             tui.returncode == 0 and "External spend" in tui.stdout and "COMPUT" in tui.stdout,
-             tui.stderr.strip()[-600:])
+        expanded = tui.stdout.split("--- TUI columns, expanded ---")[-1].splitlines()[1:2]
+        theads = split_headers("\n".join(expanded))
+        step("7d TUI: EXT hover split and exactly the four category columns (headless render)",
+             tui.returncode == 0 and "External spend" in tui.stdout and "Not included in $" in tui.stdout
+             and cats <= theads and not any(h.startswith(("EXT", "+")) for h in theads),
+             f"expanded headers: {sorted(theads)} {tui.stderr.strip()[-400:]}")
 
         # 8. what it cost
         from overcode.gateway_server import price_usage
@@ -387,6 +410,14 @@ for c in ctxs:
         console.print(f"--- EXT hover: {c.session.name} ---")
         console.print(hover)
 '''
+
+
+def split_headers(text: str) -> set:
+    """The header words of a rendered table (its line starting with the ST column)."""
+    for line in text.splitlines():
+        if line.strip().startswith("ST ") or " ST " in line[:12]:
+            return set(line.split())
+    return set()
 
 
 def main() -> int:

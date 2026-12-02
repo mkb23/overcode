@@ -268,7 +268,7 @@ def hover_eval_cost(ctx: ColumnContext):
                              "gateway refuse it")))
     return _emoji_legend("External spend", rows,
                          "Evals metered by the spend gateway, and spend recorded with "
-                         "overcode spend record (rentals, storage). Not inside $: add it.")
+                         "overcode spend record (rentals, storage). Not included in $.")
 
 
 def hover_virtual_ext(ctx: ColumnContext):

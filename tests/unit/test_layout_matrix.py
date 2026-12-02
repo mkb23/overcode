@@ -672,3 +672,63 @@ async def test_layout_holds_with_external_spend_expanded(make_tui, width):
                 assert " LABELL LLM    COMPUT DATASE STORAG OTHER  +1" in head, head
                 assert "-" in _row_text(app, "charlie")  # same-shape placeholders
         assert seen_all or width < 260
+
+
+class FourCategoryEngine(TripEngine):
+    def snapshot_now(self):
+        snap = super().snapshot_now()
+        snap.agents["id-alpha"].update(external_cost_usd=4.0, external_by_category={
+            "llm": 1.0, "compute": 2.5, "storage": 0.4, "other": 0.1})
+        snap.agents["id-charlie"].update(external_cost_usd=1.0, external_by_category={"llm": 1.0})
+        return snap
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+async def test_expanded_external_spend_has_one_column_per_category_present(make_tui, width):
+    """Four categories with data: exactly four columns, no empty slots, no +N."""
+    engine = FourCategoryEngine()
+    engine.publish(engine.snapshot_now())
+    app = make_tui(_trip_agents(), engine=engine, size=(width, 40))
+    app._prefs.column_config = {level: {"ext_split": True}
+                                for level in ("low", "med", "high", "full")}
+    async with app.run_test(size=(width, 40)) as pilot:
+        await _settle(pilot)
+        while app.show_cost != "cost":
+            app.action_toggle_cost_display()
+            await _settle(pilot)
+        from overcode.tui_widgets import ColumnHeader
+        for level in app.SUMMARY_LEVELS:
+            app._set_summary_level(level)
+            await _settle(pilot)
+            assert_layout_invariants(app)
+            header = app.query_one("#column-headers", ColumnHeader)
+            widths = dict(zip(header.column_ids, header.column_widths))
+            assert not widths.get("ext_cat_5") and not widths.get("ext_cat_6"), (level, widths)
+            assert not widths.get("ext_cat_more"), (level, widths)
+            head = header.render().plain
+            assert "EXT5" not in head and "EXT6" not in head and "+0" not in head, head
+            if width == 260 and level == "low":
+                assert "COMPUT LLM    STORAG OTHER" in head, head
+
+
+def test_the_list_path_draws_only_the_categories_present():
+    """``overcode list --ext-split``'s render path: four categories, four columns."""
+    from overcode.summary_columns import (FleetRow, build_cli_context, compute_column_widths,
+                                          compute_fleet_flags, render_header_cells,
+                                          render_summary_cells)
+    family = {"ext_split", "ext_cat_2", "ext_cat_3", "ext_cat_4", "ext_cat_5", "ext_cat_6",
+              "ext_cat_more"}
+    agents = three_agents()
+    agents[0].stats.external_cost_usd = 4.0
+    agents[0].stats.external_by_category = {"llm": 1.0, "compute": 2.5, "storage": 0.4,
+                                            "other": 0.1}
+    fleet = compute_fleet_flags(FleetRow(session=s, status="waiting_user") for s in agents)
+    ctxs = [build_cli_context(session=s, stats=s.stats, claude_stats=None, git_diff_stats=None,
+                              status="waiting_user", bg_bash_count=0, live_sub_count=0,
+                              fleet=fleet, summary_detail="low") for s in agents]
+    cells = [render_summary_cells(c, column_filter=lambda col: col.id in family) for c in ctxs]
+    widths = compute_column_widths(cells)
+    assert widths == [7, 7, 7, 7, 0, 0, 0]
+    head = render_header_cells(column_filter=lambda col: col.id in family, column_widths=widths,
+                               fleet=fleet).plain
+    assert head.split() == ["COMPUT", "LLM", "STORAG", "OTHER"]
