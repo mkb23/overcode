@@ -8,7 +8,7 @@ Title:          Delete ./junkdir_a directory
 Duration:       30s
 Messages:       9 (3 user, 4 tool calls)
 HERMES_EXITED_STATUS_0
-mike@shirka probe-hermes %
+user@laptop probe-hermes %
 
 
 

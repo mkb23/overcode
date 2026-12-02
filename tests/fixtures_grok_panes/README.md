@@ -75,7 +75,7 @@ deterministic").
   `604c15db-7947-4f74-9e39-2ce699ed370a` via `python3 -c
   "import uuid;print(uuid.uuid4())"`, launched `grok --session-id
   <uuid>`, and it appeared at
-  `~/.grok/sessions/%2FUsers%2Fmike%2F.claude%2Fjobs%2Ff6bc7dbe%2Ftmp%2Fprobe-grok/604c15db-7947-4f74-9e39-2ce699ed370a/`.
+  `~/.grok/sessions/%2FUsers%2Fuser%2F.claude%2Fjobs%2Ff6bc7dbe%2Ftmp%2Fprobe-grok/604c15db-7947-4f74-9e39-2ce699ed370a/`.
   Any client-supplied UUID (not just grok's own UUIDv7-shaped ids) is
   accepted.
 - **A local input/output token split — and cost — *does* exist on disk,

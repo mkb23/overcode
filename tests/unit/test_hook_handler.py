@@ -905,10 +905,10 @@ class TestDialectNormalization:
         "session_id": "01a043a2-f2fc-7f72-ac4a-6af740fcd4dc",
         "turn_id": "01a043a3-05d4-7072-b885-22e30a6454e5",
         "transcript_path": (
-            "/Users/mike/.codex/sessions/2026/08/27/"
+            "/Users/user/.codex/sessions/2026/08/27/"
             "rollout-2026-08-27T15-32-27-01a043a2-f2fc-7f72-ac4a-6af740fcd4dc.jsonl"
         ),
-        "cwd": "/Users/mike/.claude/jobs/f6bc7dbe/tmp/probe-codex",
+        "cwd": "/Users/user/.claude/jobs/f6bc7dbe/tmp/probe-codex",
         "hook_event_name": "UserPromptSubmit",
         "model": "gpt-5.6-sol",
         "permission_mode": "default",

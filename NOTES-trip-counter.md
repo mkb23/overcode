@@ -1,6 +1,6 @@
 # trip-counter: notes
 
-Trip counters for each agent's spend (Mike, 2026-10-20), plus Q% on the
+Trip counters for each agent's spend (owner decision, 2026-10-20), plus Q% on the
 trip and the burn's Q% mode.
 
 ## What changed

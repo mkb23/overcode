@@ -5,7 +5,7 @@ pipeline, a Bedrock pricing study (AWS Price List published 2026-10-12)
 and a subscription study (Claude Code 2.1.300 on a Max 20x account), plus
 the agent-types spike (`agent-observability-0.6.1.md`, F5–F8).
 
-overcode is used heavily through Amazon Bedrock in a corporate setting, and
+overcode is used heavily through Amazon Bedrock (company accounts), and
 by people on Claude Max. Its dollar figure today is "tokens × an Anthropic
 API price", which is wrong in both places: too low on regional Bedrock
 profiles, meaningless as a bill on a subscription, and over-counted

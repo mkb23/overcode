@@ -55,7 +55,7 @@ The product's two opinionated bets are: **worktree isolation per agent** (no two
 
 ### 4. Isolation Model
 - **Isolation primitive**: `git worktree` per instance. No containers, no chroot. Worktrees live in `~/.claude-squad/worktrees/<sanitized-branch>_<unix-nano-hex>` (`session/git/worktree.go:66-67`).
-- **Branch management**: Auto-created with prefix `<lowercase-username>/` (`config/config.go:96-103`). Override via `branch_prefix` config key. Title appended → e.g. `mike/fix-auth-bug`. Sanitized via `sanitizeBranchName()` to handle e.g. Windows `DOMAIN\user`.
+- **Branch management**: Auto-created with prefix `<lowercase-username>/` (`config/config.go:96-103`). Override via `branch_prefix` config key. Title appended → e.g. `alice/fix-auth-bug`. Sanitized via `sanitizeBranchName()` to handle e.g. Windows `DOMAIN\user`.
 - **Pre-existing branch start**: Yes — `N` opens a branch picker that `git fetch`-es and lists local + remote branches (`app/app.go:614-619`, `git.SearchBranches`); selected branch has `isExistingBranch=true` and is *not* deleted on cleanup (`session/git/worktree_ops.go:114`).
 - **Multiple agents share a workspace?** No — that's the entire point of the worktree model. There's no opt-out for shared workspace.
 - **Merge workflow**: Manual. `p` action does `git add . && git commit -m "[claudesquad] update from '<title>' on <RFC822>" && git push -u origin <branch>` via `worktree_git.go`'s `PushChanges(commitMsg, true)`. There is **no PR-creation step** built in — user runs `gh pr create` themselves (the README lists `gh` as a prerequisite, suggesting future intent).

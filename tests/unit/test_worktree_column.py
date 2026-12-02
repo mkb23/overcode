@@ -168,7 +168,7 @@ class TestRepoCell:
         assert repo_cell_parts(s) == ("overcode", f"{WORKTREE_MARK}agent-x")
         assert repo_cell_width(s) == len("overcode⎇agent-x")
 
-    @pytest.mark.parametrize("branch", ["billing-ux", "worktree-billing-ux", "mike/billing-ux"])
+    @pytest.mark.parametrize("branch", ["billing-ux", "worktree-billing-ux", "dev/billing-ux"])
     def test_the_branch_already_says_the_name(self, branch):
         s = _session(repo="billing-ux", branch=branch, worktree=_wt("billing-ux"))
         assert repo_cell_parts(s) == ("overcode", WORKTREE_MARK)

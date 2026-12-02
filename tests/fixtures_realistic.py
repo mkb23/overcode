@@ -63,7 +63,7 @@ REALISTIC_AUTOCOMPLETE_IDLE = """\
 │                                                    │ Added LSP (Language Se… │
 │     Opus 4.5 · Claude Max · user@example.com's     │ Added `/terminal-setup… │
 │     Organization                                   │ Added ctrl+t shortcut … │
-│             ~/hiking-research/uk-hikes             │ /release-notes for more │
+│             ~/garden-research/demo-app             │ /release-notes for more │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 
 > Create a file called supervisor-test2.md with the text 'Second test

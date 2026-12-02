@@ -20,7 +20,7 @@ the agent's light went stale and a 🌙 row flickered under it.
   `bg_worker: {session_id, pane_pid, at}` note in hook state. Back to the
   pane (an own event from `pane_pid`) drops the note; a new conversation from
   `pane_pid` is followed too, unless another agent owns it (still `shared`).
-  Entries already filed `kind: bg` without `continues` (Mike's live state)
+  Entries already filed `kind: bg` without `continues` (the owner's live state)
   are placed again once, on the worker's next event.
 - Engine: no 🌙 row for a job whose `sessionId` is one of its agent's
   conversations, or that `ClaudeBgSource` found to continue the agent's active

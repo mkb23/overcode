@@ -263,7 +263,7 @@ class TestAdopted:
         assert agent.state()["bg_worker"]["session_id"] == MOVED
 
     def test_an_entry_filed_as_background_work_before_is_placed_again(self, agent, worker):
-        """Mike's fleet on upgrade: the moved conversation is already ``kind: bg``."""
+        """A real fleet on upgrade: the moved conversation is already ``kind: bg``."""
         agent.working(os.getpid())
         moved = agent.move_to_worker()
         path = hook_handler._get_hook_state_path("agents", "test-agent")

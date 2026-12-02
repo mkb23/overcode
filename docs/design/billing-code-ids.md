@@ -1,7 +1,7 @@
 # Billing codes: ids with renamable names
 
 Status: built, 2026-10-20 (branch `billing-code-ids`; deviations below).
-Asked for by Mike while deciding auto-naming (#542, `auto-naming.md`):
+Asked for by the owner while deciding auto-naming (#542, `auto-naming.md`):
 "billing GUIDs with renamable names … ASAP".
 
 ## Why
@@ -158,7 +158,7 @@ can't be fixed by renaming once both have spend.
 The ledger first ships to PyPI users in 0.6.1, since 0.6.0 was never
 published. Shipping ids in 0.6.1 means no public install ever writes
 string-keyed rows outside this machine, and the legacy mapping is only
-ever exercised by Mike's own ledger and the 0.5.8 upgrade. This proposal
+ever exercised by the maintainer's own ledger and the 0.5.8 upgrade. This proposal
 is to build it on `release/0.6.1` before the release, and re-record both
 live tiers after it.
 

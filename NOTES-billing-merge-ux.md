@@ -1,6 +1,6 @@
 # billing-merge-ux: merging is an explicit action, and works in bulk
 
-Merging 19 `shirka*` codes into `shirka` meant renaming each one onto
+Merging a family of `shirka*` codes into `shirka` meant renaming each one onto
 `shirka` and confirming twice. Now rename only renames, and merge is its
 own action that takes many codes at once.
 
@@ -18,9 +18,9 @@ own action that takes many codes at once.
     (mode `merge`) lists unmerged codes other than the sources, with names
     that start with the query first (previous names match too). `↑↓` +
     `Enter`; an exact typed name wins; an unknown name says "merge never
-    makes a code (r renames)". The confirm says "merge 19 codes ($2,832.88,
-    32 agents) into shirka? ↵ confirm · esc cancel" (`esc` goes back to the
-    picker, and typing goes back to filtering). Afterwards: "✓ merged 19
+    makes a code (r renames)". The confirm says "merge 3 codes ($12.50,
+    4 agents; illustrative) into shirka? ↵ confirm · esc cancel" (`esc` goes back to the
+    picker, and typing goes back to filtering). Afterwards: "✓ merged 3
     codes into shirka · undo: m then u".
   - `*` marks every markable code shown (after a `/` filter); pressing it
     again when they're all marked unmarks them.

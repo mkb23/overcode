@@ -22,7 +22,7 @@
   ❓ for that activity; Claude's pane-scraped question menu ("Enter to select",
   `StatusPatterns.question_patterns`, Phase 4b) is an approval too. Other backends have
   no question menu in their corpus (`question_patterns=[]`).
-- **Idle stages** (`idle_stages.py`, Mike's addition): the engine publishes
+- **Idle stages** (`idle_stages.py`, owner's addition): the engine publishes
   `idle_since` for a plain idle (waiting_user + `awaiting_input` lead badge); views
   turn 📥 into a dim 😴 after `idle.drowsy_after` (default 1h); after
   `idle.sleep_after` (default never) the daemon sleeps a root agent with
@@ -50,7 +50,7 @@
 - Auto-wake also on `waiting_approval` (an asleep agent asking would be hidden).
 - The published `status_since` is now this tick's staged value (it lagged one tick on
   a change); needed so a fresh idle isn't dated by the previous status.
-- Agent visibility dialog order follows Mike's lists (drowsy 10m…never, sleep never…7d).
+- Agent visibility dialog order follows the owner's lists (drowsy 10m…never, sleep never…7d).
 
 ## Side effects worth knowing
 

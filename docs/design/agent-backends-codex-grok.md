@@ -294,7 +294,7 @@ subcommand/top-level-only — `codex exec` rejects it, see §2.2.)
   confirmed, exact shape captured live]**: stdin is a single JSON object,
   **snake_case** (Claude-shaped, not camelCase):
   ```json
-  {"session_id":"01a043a2-f2fc-7f72-ac4a-6af740fcd4dc","turn_id":"01a043a3-05d4-7072-b885-22e30a6454e5","transcript_path":"/Users/mike/.codex/sessions/2026/08/27/rollout-2026-08-27T15-32-27-01a043a2-f2fc-7f72-ac4a-6af740fcd4dc.jsonl","cwd":"/Users/mike/.claude/jobs/f6bc7dbe/tmp/probe-codex","hook_event_name":"UserPromptSubmit","model":"gpt-5.6-sol","permission_mode":"default","prompt":"Reply with exactly: hook-tui-test"}
+  {"session_id":"01a043a2-f2fc-7f72-ac4a-6af740fcd4dc","turn_id":"01a043a3-05d4-7072-b885-22e30a6454e5","transcript_path":"/Users/user/.codex/sessions/2026/08/27/rollout-2026-08-27T15-32-27-01a043a2-f2fc-7f72-ac4a-6af740fcd4dc.jsonl","cwd":"/Users/user/.claude/jobs/f6bc7dbe/tmp/probe-codex","hook_event_name":"UserPromptSubmit","model":"gpt-5.6-sol","permission_mode":"default","prompt":"Reply with exactly: hook-tui-test"}
   ```
   `permission_mode` was also observed as `"bypassPermissions"` under
   `--dangerously-bypass-approvals-and-sandbox`. Since the keys are already
@@ -464,7 +464,7 @@ widget stays gated) · `AGENT_TEAMS` ❌.
 | Normal | (default) | `--permission-mode default` |
 | Allowed tools | `--allowedTools a,b` | `--allow <RULE>` repeatable — help says "compat alias: --allowedTools" → `PERMISSION_INJECTION` ✅. **[VERIFY-P0 → ✅ confirmed]**: `--allow 'Bash(echo *)'` (Claude-style `Tool(glob)` grammar) accepted with no parse error and **actually suppressed** the approval dialog live for a matching command under `--permission-mode default` — full round-trip verified, not just argument-parsing |
 | Persona | `--agent name` | `--agent <name-or-file>` |
-| Prescribe session id | `--session-id <uuid>` | `-s/--session-id <uuid>` — "for a **new** conversation; must not already exist" → `SESSION_ID_PRESCRIPTION` ✅. Round-trip confirmed live: minted uuid → `~/.grok/sessions/<percent-encoded-abs-cwd>/<uuid>/` appeared (encoding: full absolute path percent-encoded including the leading slash, `/`→`%2F`, e.g. `/Users/mike/.claude/jobs/f6bc7dbe/tmp/probe-grok` → `%2FUsers%2Fmike%2F.claude%2Fjobs%2Ff6bc7dbe%2Ftmp%2Fprobe-grok`) |
+| Prescribe session id | `--session-id <uuid>` | `-s/--session-id <uuid>` — "for a **new** conversation; must not already exist" → `SESSION_ID_PRESCRIPTION` ✅. Round-trip confirmed live: minted uuid → `~/.grok/sessions/<percent-encoded-abs-cwd>/<uuid>/` appeared (encoding: full absolute path percent-encoded including the leading slash, `/`→`%2F`, e.g. `/Users/user/.claude/jobs/f6bc7dbe/tmp/probe-grok` → `%2FUsers%2Fuser%2F.claude%2Fjobs%2Ff6bc7dbe%2Ftmp%2Fprobe-grok`) |
 | Resume | `--resume <id>` | `-r/--resume <id-or-title>` |
 | Fork | `--resume <id> --fork-session` | `--resume <id> --fork-session` (identical; `--session-id` names the forked session — better than Claude) |
 | Headless | `claude -p` | `-p/--single` or `grok agent`; `--output-format streaming-messages-json` is literally "the Anthropic Messages API wire format" |
@@ -536,7 +536,7 @@ witness line), and the doc's `reason`-filter prescription (bold below):
 
 ```json
 // UserPromptSubmit
-{"hookEventName":"user_prompt_submit","sessionId":"01a043a2-...","cwd":"/Users/mike/.claude/jobs/f6bc7dbe/tmp/probe-grok","workspaceRoot":"...","timestamp":"2026-08-27T14:32:25.782754+00:00","promptId":"1f28e0e5-...","permissionMode":"default","prompt":"<user_query>\nRun the command: echo hookprobe\n</user_query>"}
+{"hookEventName":"user_prompt_submit","sessionId":"01a043a2-...","cwd":"/Users/user/.claude/jobs/f6bc7dbe/tmp/probe-grok","workspaceRoot":"...","timestamp":"2026-08-27T14:32:25.782754+00:00","promptId":"1f28e0e5-...","permissionMode":"default","prompt":"<user_query>\nRun the command: echo hookprobe\n</user_query>"}
 
 // Notification, matcher permission_prompt (fired from a real live dialog)
 {"hookEventName":"notification","sessionId":"01a043a2-...","cwd":"...","workspaceRoot":"...","timestamp":"...","transcriptPath":".../updates.jsonl","permissionMode":"default","notificationType":"permission_prompt","message":"Tool permission requested","level":"info"}
@@ -604,7 +604,7 @@ corrects the headline finding below.**]
 
 > **Phase 4 shipped-notes (Aug 28, 2026).** The two items §3.4 above left
 > unconfirmed were determined empirically against a real 413-message session
-> (`01a015cb-...` under the xway project's `~/.grok/sessions/` directory)
+> (`01a015cb-...` under a real project's `~/.grok/sessions/` directory)
 > before `GrokStatsReader` was written, per this phase's brief:
 >
 > 1. **Per-turn, not cumulative.** The original phrasing ("determine

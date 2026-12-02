@@ -1,6 +1,6 @@
 # Budget columns: how they work, and how intuitive they are
 
-Review, 2026-11-25 (branch `billing-experiments`), asked for by Mike with
+Review, 2026-11-25 (branch `billing-experiments`), asked for by the owner with
 the EVAL column. Findings 1 and 2 are bugs, reproduced against a temp state
 dir; the rest are about how readable the columns are.
 

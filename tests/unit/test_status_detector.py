@@ -627,7 +627,7 @@ class TestStillLaunching:
         return detector.detect_status(session)
 
     def _launch_line(self):
-        return (f"mike@host proj % OVERCODE_SESSION_NAME=a1 OVERCODE_SESSION_ID={self.SID} "
+        return (f"user@host proj % OVERCODE_SESSION_NAME=a1 OVERCODE_SESSION_ID={self.SID} "
                 "OVERCODE_TMUX_SESSION=agents claude --session-id abc")
 
     def test_the_launch_line_alone_is_unknown(self):
@@ -640,7 +640,7 @@ class TestStillLaunching:
         assert self._detect(wrapped)[0] == STATUS_UNKNOWN
 
     def test_a_shell_prompt_after_it_is_an_exit(self):
-        pane = self._launch_line() + "\nclaude: oops\nmike@host proj % "
+        pane = self._launch_line() + "\nclaude: oops\nuser@host proj % "
         assert self._detect(pane)[0] == STATUS_TERMINATED
 
     def test_the_cli_chrome_means_it_started(self):
@@ -892,7 +892,7 @@ class TestErrorDetection:
 
 Resume this session with:
 claude --resume d0c16531-fef4-44ec-b3ba-bc64dda5027e
-mike@shirka overcode-main %
+user@laptop overcode-main %
 """
         mock_tmux = create_mock_tmux_with_content("agents", 1, content)
         detector = PollingStatusDetector("agents", tmux=mock_tmux)

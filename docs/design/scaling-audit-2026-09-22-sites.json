@@ -530,7 +530,7 @@
     "corrected_bound": "none today (verified: no mtime/size/TTL gate on this path; the TTL cache is unreachable)",
     "corrected_cadence": "4 Hz fast path + 1 Hz daemon-status worker + 0.2 Hz summaries + 0.1 Hz refresh = ~5.3 full parses/s of the machine-global file",
     "corrected_complexity": "O(bytes(sessions.json)) json parse + O(N_SESSIONS_TOTAL_in_file * fields) dataclass construction per parse, ~5.3/s per TUI, x M_MULTI TUIs",
-    "benchmark_notes": "/private/tmp/claude-502/-Users-mike-Code-overcode-main/544249b6-924e-40f0-863b-d85a4dce8063/scratchpad/bench/bench_l101_l102.py: synthetic sessions.json cloned from one real entry shape (3.2 KB/entry with indent=2), SessionManager(state_dir=scratch), 20 reps (5 for n>=2000), .venv python 3.12."
+    "benchmark_notes": "/private/tmp/claude-502/-Users-user-Code-overcode-main/544249b6-924e-40f0-863b-d85a4dce8063/scratchpad/bench/bench_l101_l102.py: synthetic sessions.json cloned from one real entry shape (3.2 KB/entry with indent=2), SessionManager(state_dir=scratch), 20 reps (5 for n>=2000), .venv python 3.12."
    }
   },
   {
@@ -2525,7 +2525,7 @@
    "id": "L4-01",
    "lane": "L4",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_widgets/session_summary.py",
+   "file": "src/overcode/tui_widgets/session_summary.py",
    "line": 470,
    "function": "SessionSummary.render (driven by tui.py _apply_status_results)",
    "trigger": "tui.py:601 set_interval(0.25, update_focused_status) -> _fetch_statuses_async -> call_from_thread(_apply_status_results) -> tui.py:1862-1864 `for widget in widgets: widget.refresh()` for EVERY SessionSummary; the bool returned by apply_status_no_refresh (session_summary.py:197-290) is discarded at tui.py:1849. Also tui.py:1997 (_apply_summaries, 5 s, summarizer on) and L4-04 (1 Hz).",
@@ -2563,7 +2563,7 @@
    "id": "L4-02",
    "lane": "L4",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_widgets/preview_pane.py",
+   "file": "src/overcode/tui_widgets/preview_pane.py",
    "line": 93,
    "function": "PreviewPane.update_from_widget / _build_content",
    "trigger": "tui.py:1870-1871 `if self.preview_visible: self._update_preview()` at the end of every _apply_status_results (250 ms fast path) -> tui.py:2966-2987 _update_preview -> preview.update_from_widget(widget) unconditionally (also tui.py:1697,1716,2878,3311)",
@@ -2600,7 +2600,7 @@
    "id": "L4-03",
    "lane": "L4",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_widgets/session_summary.py",
+   "file": "src/overcode/tui_widgets/session_summary.py",
    "line": 211,
    "function": "SessionSummary.apply_status_no_refresh (pane re-extraction)",
    "trigger": "tui.py:1849 called for every widget on every fast tick; for non-captured agents the worker passes the previously captured text back from _pane_content_cache (tui.py:1403-1411), so the same content is re-parsed every tick",
@@ -2637,7 +2637,7 @@
    "id": "L4-04",
    "lane": "L4",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 722,
    "function": "_apply_daemon_status (refreshes every SessionSummary)",
    "trigger": "tui.py:605 set_timer(1.7, set_interval(1, update_daemon_status)) -> _fetch_daemon_status_async -> call_from_thread(_apply_daemon_status) -> tui.py:722-725 loop `for widget in self.query(SessionSummary): widget.window_burn=...; widget.any_has_burn=...; widget.refresh()`",
@@ -2674,7 +2674,7 @@
    "id": "L4-05",
    "lane": "L4",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 986,
    "function": "_recompute_cell_column_widths",
    "trigger": "_column_widths_dirty set True unconditionally in update_session_widgets (tui.py:2180, 2256; every 10 s via refresh_sessions tui.py:599) and in _apply_stats_results when any stats changed (tui.py:1923, every 5 s); consumed at tui.py:1862 on the next fast tick and at 1924/2181/2257",
@@ -2710,7 +2710,7 @@
    "id": "L4-06",
    "lane": "L4",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_widgets/status_timeline.py",
+   "file": "src/overcode/tui_widgets/status_timeline.py",
    "line": 152,
    "function": "StatusTimeline.render",
    "trigger": "tui.py:607 set_interval(30, update_timeline) -> _fetch_timeline_async (worker) -> call_from_thread(apply_history_data) -> status_timeline.py:108 refresh(layout=True); also tui.py:939-940 on new session names, tui.py:1651 first sister arrival, resize/style changes",
@@ -2749,7 +2749,7 @@
    "id": "L4-07",
    "lane": "L4",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_widgets/status_timeline.py",
+   "file": "src/overcode/tui_widgets/status_timeline.py",
    "line": 94,
    "function": "StatusTimeline.fetch_history_data / apply_history_data (retained history)",
    "trigger": "30 s timeline worker (tui.py:735-770)",
@@ -2789,7 +2789,7 @@
    "id": "L4-08",
    "lane": "L4",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/presence_logger.py",
+   "file": "src/overcode/presence_logger.py",
    "line": 401,
    "function": "read_presence_history (called by StatusTimeline.fetch_history_data status_timeline.py:91)",
    "trigger": "30 s timeline worker (tui.py:607 -> 758)",
@@ -2825,7 +2825,7 @@
    "id": "L4-09",
    "lane": "L4",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_widgets/daemon_status_bar.py",
+   "file": "src/overcode/tui_widgets/daemon_status_bar.py",
    "line": 93,
    "function": "DaemonStatusBar.fetch_volatile_state -> tui_logic.compute_window_burn -> history_reader.get_session_window_token_usage/read_window_token_usage",
    "trigger": "tui.py:605 1 Hz update_daemon_status -> _fetch_daemon_status_async (thread worker, group daemon_status, exclusive) -> tui.py:674 daemon_bar.fetch_volatile_state(baseline_minutes) -> daemon_status_bar.py:95-104 compute_window_burn when burn_hours>0 -> tui_logic.py:533-620 -> history_reader.py:1290-1341 -> read_window_token_usage history_reader.py:1228-1287",
@@ -2864,7 +2864,7 @@
    "id": "L4-10",
    "lane": "L4",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_logic.py",
+   "file": "src/overcode/tui_logic.py",
    "line": 476,
    "function": "calculate_mean_spin_from_history (called from DaemonStatusBar.fetch_volatile_state daemon_status_bar.py:78-85)",
    "trigger": "same 1 Hz worker as L4-09; gated by baseline_minutes>0 and active_session_names",
@@ -2902,7 +2902,7 @@
    "id": "L4-11",
    "lane": "L4",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_widgets/daemon_status_bar.py",
+   "file": "src/overcode/tui_widgets/daemon_status_bar.py",
    "line": 98,
    "function": "DaemonStatusBar.fetch_volatile_state (second sessions.json parse)",
    "trigger": "1 Hz daemon-status worker; tui.py:655-659 already called list_sessions() in the same tick, then daemon_status_bar.py:98-101 calls self._session_manager.list_sessions() again when burn_hours>0",
@@ -2938,7 +2938,7 @@
    "id": "L4-12",
    "lane": "L4",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_widgets/daemon_panel.py",
+   "file": "src/overcode/tui_widgets/daemon_panel.py",
    "line": 127,
    "function": "DaemonPanel.render -> settings.resolve_detection_mode",
    "trigger": "daemon_panel.py:40 set_interval(1.0, _refresh_logs) -> _fetch_logs_async -> call_from_thread(_apply_logs) -> refresh() -> render() on the MAIN thread; gated by `self.display` (panel hidden by default, toggled with 'd')",
@@ -2975,7 +2975,7 @@
    "id": "L4-13",
    "lane": "L4",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 2811,
    "function": "_poll_focused_job_pane -> PreviewPane.update_from_job_widget",
    "trigger": "tui.py:619 set_interval(1, _poll_focused_job_pane); returns unless tui_mode == 'jobs'",
@@ -3013,7 +3013,7 @@
    "id": "L4-14",
    "lane": "L4",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_widgets/command_bar.py",
+   "file": "src/overcode/tui_widgets/command_bar.py",
    "line": 279,
    "function": "CommandBar._get_unique_agent_name",
    "trigger": "user action (agent creation flows) only",
@@ -3049,7 +3049,7 @@
    "id": "L4-15",
    "lane": "L4",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_widgets/preview_pane.py",
+   "file": "src/overcode/tui_widgets/preview_pane.py",
    "line": 110,
    "function": "PreviewPane (Static.update layout=True forces a full Screen layout every fast tick)",
    "trigger": "L4-02 path: Static.update() calls refresh(layout=True) (textual/widgets/_static.py:95) -> Screen._on_idle _refresh_layout (textual/screen.py:1233-1235, 1309) -> compositor reflow arranging #sessions-container's N_AGENTS children and rebuilding the full map",
@@ -3595,7 +3595,7 @@
    "id": "L6-01",
    "lane": "L6",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 1413,
    "function": "_detect_and_enrich (+ track_session_stats, _update_state_time, refresh_git_context)",
    "trigger": "run() loop (monitor_daemon.py:1586-1590) -> _tick (1101) -> _detect_and_enrich (1122/1365) -> per session: refresh_git_context (1403 -> session_manager.py:718 get_session 730), update_stats(current_task) (1413 -> session_manager.py:971 _locked_state 545), get_session reload (1419 -> 825 _load_state 421), track_session_stats (1455 -> 400) -> _update_state_time (601) -> update_stats (657, _locked_state), _get_parent_name (520 -> get_session), compute_depth (521 -> get_parent_chain 1103, 1+2d get_session calls), get_children (522 -> list_sessions 840 -> full parse + Session.from_dict for every entry)",
@@ -3637,7 +3637,7 @@
    "id": "L6-02",
    "lane": "L6",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 522,
    "function": "track_session_stats -> SessionManager.get_children",
    "trigger": "_detect_and_enrich 1455 -> track_session_stats 400 -> return SessionDaemonState(... children_count=len(self.session_manager.get_children(session.id)) ...) at 522 -> session_manager.py:1083 get_children -> 1086 list_sessions() -> 840-845 Session.from_dict for every entry",
@@ -3676,7 +3676,7 @@
    "id": "L6-03",
    "lane": "L6",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 521,
    "function": "track_session_stats -> _get_parent_name / compute_depth -> get_parent_chain",
    "trigger": "track_session_stats 520-521 -> _get_parent_name (393, get_session per child) and compute_depth (session_manager.py:1124 -> get_parent_chain 1103: get_session(current) + get_session(parent) per level)",
@@ -3714,7 +3714,7 @@
    "id": "L6-04",
    "lane": "L6",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 1380,
    "function": "_detect_and_enrich -> StatusDetectorDispatcher.detect_status -> HookStatusDetector/PollingStatusDetector.get_pane_content",
    "trigger": "_detect_and_enrich 1380 `self.detector.detect_status(session)` with num_lines=0 -> status_detector_factory.py:158-166 -> hooks: hook_status_detector.py:605 detect_status -> get_pane_content (583-603: direct `subprocess.run([tmux, 'capture-pane', '-t', ..., '-p', '-S', f'-{lines_arg}'])` with lines_arg = self.capture_lines = DEFAULT_CAPTURE_LINES = 500, status_constants.py:16; the dispatcher is built without a tmux object so self._tmux is None) \u2014 a second capture at 752-763 for SessionEnd sessions; polling: status_detector.py:86-103 `self.tmux.capture_pane(..., lines=effective_lines + 50)` = 550 lines via libtmux Pane.cmd (one `tmux capture-pane` spawn) plus list-sessions/list-windows/list-panes spawns every 30 s per window on RealTmux cache expiry (implementations.py:28,55-107)",
@@ -3753,7 +3753,7 @@
    "id": "L6-05",
    "lane": "L6",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/hook_status_detector.py",
+   "file": "src/overcode/hook_status_detector.py",
    "line": 643,
    "function": "HookStatusDetector.detect_status pane regex passes (+ extract_pr_number in monitor_daemon._detect_and_enrich)",
    "trigger": "detect_status 605 -> _pane_shows_dead_shell 643 (strip_ansi whole pane, 78-97), _pane_shows_interrupt_prompt 665 (strip_ansi whole pane, 58-75), extract_active_monitor_count 700 (strips again, status_patterns.py:725), then monitor_daemon.py:1393 extract_pr_number(pane_content) without clean_content (status_patterns.py:852 strips again + re.findall over whole text)",
@@ -3790,7 +3790,7 @@
    "id": "L6-06",
    "lane": "L6",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/hook_status_detector.py",
+   "file": "src/overcode/hook_status_detector.py",
    "line": 554,
    "function": "HookStatusDetector._read_hook_state",
    "trigger": "detect_status 605 -> _read_hook_state 554 (json.load of hook_state_<name>.json); also check_and_send_heartbeats 566 for due heartbeats",
@@ -3827,7 +3827,7 @@
    "id": "L6-07",
    "lane": "L6",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/hook_status_detector.py",
+   "file": "src/overcode/hook_status_detector.py",
    "line": 684,
    "function": "HookStatusDetector.detect_status sticky-green -> _most_recent_running_event_age -> _read_recent_events",
    "trigger": "detect_status 676-689: `if event == 'Stop' and status in (WAITING_USER, WAITING_OVERSIGHT) and not has_interrupt: age = self._most_recent_running_event_age(session.name)` -> 540 -> _read_recent_events 487: tail read of hook_events_<name>.jsonl with window = max(50*4096, 128 KB) = 200 KB, doubling until >= 50 lines are present, then json.loads on the last 50 lines",
@@ -3865,7 +3865,7 @@
    "id": "L6-08",
    "lane": "L6",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 1460,
    "function": "_detect_and_enrich -> status_history.log_agent_status",
    "trigger": "_detect_and_enrich 1460-1465 -> status_history.py:18-54 log_agent_status: path.exists() stat + open(path,'a') + csv writerow + close",
@@ -3902,7 +3902,7 @@
    "id": "L6-09",
    "lane": "L6",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 1128,
    "function": "_maybe_rotate_history -> status_history.rotate_and_retain -> rotate_status_history",
    "trigger": "_tick 1125 -> _maybe_rotate_history 1128 (hourly via should_sync_stats, _history_rotation_check_interval=3600 at 344) -> status_history.py rotate_and_retain -> rotate_status_history: _oldest_row_timestamp (reads first row) then, when size > rotate_mb or oldest row > 7 days, streams the ENTIRE active CSV through csv.reader + datetime.fromisoformat per row, writing rows <30 h old to gzip (level 6) and rows within 30 h to a new active file",
@@ -3939,7 +3939,7 @@
    "id": "L6-10",
    "lane": "L6",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 1254,
    "function": "_sync_process_resources",
    "trigger": "_tick 1120 -> _sync_process_resources 1254 (every 5 s, _resources_sync_interval at 336) -> process_resources.snapshot_processes (1 `ps -eo pid,ppid,%cpu,rss,args` over all processes) -> 1283 `tmux = RealTmux()` (fresh instance, empty cache) -> per session 1287 `tmux.get_pane_pid(...)` -> implementations.py:241 -> _get_pane 90 -> cache miss -> _get_window 70 -> _get_session 55 (`self.server.sessions.get` = `tmux list-sessions`, once, cached 30 s) -> `sess.windows.get(window_name=...)` (libtmux 0.53 Session.windows: one `tmux list-windows -t <session>` spawn per access, returns ALL windows) -> `win.panes` (one `tmux list-panes -t <window>` spawn)",
@@ -3977,7 +3977,7 @@
    "id": "L6-11",
    "lane": "L6",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 1313,
    "function": "_sync_sandbox_state",
    "trigger": "_tick 1119 -> _sync_sandbox_state 1313 (every 15 s, _sandbox_sync_interval 331) -> doctor._snapshot_process_table (1 `ps -eo pid,ppid,args`) -> 1329 `tmux = RealTmux()` fresh -> per SANDBOX_PROBE-capable session get_pane_pid (same 2 spawns per session as L6-10) -> sandbox_detect.detect_sandbox_states -> _run_lsof: one `lsof -p <all pids> -a -i TCP -sTCP:LISTEN -F pn` with timeout 3 s, synchronous",
@@ -4014,7 +4014,7 @@
    "id": "L6-12",
    "lane": "L6",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 1107,
    "function": "_tick -> settings.resolve_detection_mode",
    "trigger": "_tick 1106-1107 `current_mode = resolve_detection_mode(self.tmux_session)` every loop -> settings.py:583-602: read_detection_mode (read_text of detection_mode file, 574-577) and when 'auto': _session_has_recent_hook_activity (611-628: `session_dir.glob('hook_state_*.json')` + stat each until one is <600 s old) then ClaudeConfigEditor.are_overcode_hooks_installed (claude_config.py:143-155: load + parse ~/.claude/settings.json)",
@@ -4051,7 +4051,7 @@
    "id": "L6-13",
    "lane": "L6",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 1224,
    "function": "_sync_session_ids -> sync_session_id (+ _discover_all_session_ids)",
    "trigger": "_tick 1116 -> _sync_session_ids 1224 (every 10 s, _session_id_sync_interval 322) -> per session sync_session_id 670: reader.get_current_session_id (history_reader.py:596-644: stat history.jsonl, per-directory cache keyed on file mtime+size, else 64 KB tail read + json.loads per line) -> 689-692 list_sessions() (full sessions.json parse) -> add_agent_session_id 1029 (get_session parse; locked RMW only if new) -> set_active_agent_session_id 1059 (get_session parse + UNCONDITIONAL locked RMW + fsync even when unchanged) ; slow path 715-716 _discover_all_session_ids -> ClaudeStatsReader.discover_session_ids -> HistoryFile().read_all() (NEW HistoryFile instance each call => no cache => full parse of ~/.claude/history.jsonl every time) with Path(entry.project).resolve() per entry. Also re-run inside sync_agent_stats 806 every 60 s.",
@@ -4091,7 +4091,7 @@
    "id": "L6-14",
    "lane": "L6",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 1234,
    "function": "_sync_session_stats -> sync_agent_stats -> stats_reader.get_stats (history_reader.get_session_stats)",
    "trigger": "_tick 1117 -> _sync_session_stats 1234 (every 60 s, _stats_sync_interval 318) -> per session sync_agent_stats 793 -> 808 `stats = reader.get_stats(session)` -> history_reader.py:1060 get_session_stats: HistoryFile._entries (501-537: full re-parse of ~/.claude/history.jsonl whenever mtime/size changed, then O(entries) scan per session with Path(entry.project).resolve() per entry in the no-owned-ids fallback, 543-581) -> per owned session id read_session_file_stats (934-989: full parse of the transcript JSONL unless mtime+size unchanged; cache of 512 paths) -> subagents dir glob + stat per file + read_session_file_stats each -> tasks glob; then get_user_config/get_model_pricing, update_session on model/provider/persona change, update_stats RMW (877-888). Non-Claude backends dispatch to their own readers (opencode sqlite etc., B_STORE) via stats_reader_for_session.",
@@ -4131,7 +4131,7 @@
    "id": "L6-15",
    "lane": "L6",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 1040,
    "function": "_maybe_push_to_relay -> web_api.get_status_data",
    "trigger": "_publish_and_enforce 1524 -> _publish_state 1004 -> 1036 _maybe_push_to_relay 1040 (only when relay configured, every relay.interval=30 s) -> web_api.py:107 get_status_data: get_monitor_daemon_state (re-parse of the state file just written) + per session _capture_agent_pane (92-104: fresh RealTmux() + capture_pane 100 lines => list-sessions/list-windows/list-panes + capture-pane spawns per session) -> json payload -> urllib urlopen timeout=10 s synchronous",
@@ -4169,7 +4169,7 @@
    "id": "L6-16",
    "lane": "L6",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon_state.py",
+   "file": "src/overcode/monitor_daemon_state.py",
    "line": 260,
    "function": "MonitorDaemonState.save (via _publish_state)",
    "trigger": "_publish_and_enforce 1539 -> _publish_state 1004 -> 1033 `self.state.save(self.state_path)` -> update_summaries (237) + dataclasses.asdict deep copy (222) + json.dump(indent=2) + fsync + rename (260-286); plus 1020-1031 json.load of supervisor_stats.json and presence.get_current_state (209: heartbeat file read + Quartz calls) every loop; extra save in _interruptible_sleep on activity signal (933)",
@@ -4208,7 +4208,7 @@
    "id": "L6-17",
    "lane": "L6",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/presence_logger.py",
+   "file": "src/overcode/presence_logger.py",
    "line": 262,
    "function": "PresenceLogger._run (thread started from PresenceComponent.__init__)",
    "trigger": "MonitorDaemon.__init__ 300 -> PresenceComponent(tmux_session) 167-180 -> PresenceLogger.start() 210 -> daemon thread _run 262: every DEFAULT_SAMPLE_INTERVAL=60 s (line 33) appends one CSV row to ~/.overcode/presence_log.csv (settings.PATHS.presence_log) and never rotates",
@@ -4248,7 +4248,7 @@
    "id": "L6-18",
    "lane": "L6",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 1496,
    "function": "_compute_subtree_costs",
    "trigger": "_detect_and_enrich 1472 -> _compute_subtree_costs 1496: builds by_name/children_map then recursive _sum(name) (1504) for every parent, no memoisation",
@@ -4288,7 +4288,7 @@
    "id": "L6-19",
    "lane": "L6",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 1514,
    "function": "_cleanup_stale (incomplete pruning of per-session dicts)",
    "trigger": "_tick 1123 -> _cleanup_stale 1514 prunes only operation_start_times and previous_states; never pruned: last_state_times (313), _last_hook_phases (314), _last_commands (315), HookStatusDetector._last_detect_phase/_loaded_skills/_status_details (456-462), PollingStatusDetector._previous_content/_content_changed/_last_detect_phase (status_detector.py:73-77), StatusDetectorDispatcher._last_seen (status_detector_factory.py:113), RealTmux._pane_cache (implementations.py:41)",
@@ -4328,7 +4328,7 @@
    "id": "L6-20",
    "lane": "L6",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 1374,
    "function": "_detect_and_enrich (no skip for terminated sessions) + _auto_archive_done_agents",
    "trigger": "_tick 1111 loads every session of this tmux session; _detect_and_enrich 1374-1380 skips detect_status only for status == 'done'; sessions persisted as 'terminated' (1449) still get a capture-pane spawn (window gone => tmux error; or with hook SessionEnd, _detect_session_end_status capture at 752), the full sessions.json churn of L6-01, a history CSV row (L6-08), and the 10 s / 60 s syncs (L6-13/14). _auto_archive_done_agents 936 (every 60 loops) converts done->terminated but nothing in the daemon ever deletes; deletion only happens via `overcode cleanup` (cli/agent.py:156 -> launcher.cleanup_terminated_sessions) or the TUI/web cleanup actions (tui.py:3597, web_control_api.py:544)",
@@ -4369,7 +4369,7 @@
    "id": "L6-21",
    "lane": "L6",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 1553,
    "function": "_publish_and_enforce summary log + _log_hook_event + BaseDaemonLogger._write_to_file",
    "trigger": "every loop 1553 `self.log.info(f'Loop #...')`; per session 1383 _log_hook_event logs on phase change (1490-1493); track_session_stats 436 'Operation completed'; heartbeat lines 596; each log call -> daemon_logging.py:98-106 _log: Rich Text render + console.print (stdout is DEVNULL, pid_utils.py:217) + _write_to_file 87-96: stat() for rotation + open/append/close",
@@ -4410,7 +4410,7 @@
    "id": "L6-22",
    "lane": "L6",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/session_manager.py",
+   "file": "src/overcode/session_manager.py",
    "line": 665,
    "function": "SessionManager._detect_git_context (via refresh_git_context per loop)",
    "trigger": "_detect_and_enrich 1403 -> refresh_git_context 718 -> _detect_git_context 665 -> read_git_context_from_disk 26 (Path.resolve + up to depth-of-cwd is_dir/is_file checks + read of .git/HEAD); falls back to TWO `git` subprocesses with 2 s timeouts (675-697) when the layout is unrecognised (returns None: e.g. .git file without 'gitdir:', HEAD with unknown content)",
@@ -4449,7 +4449,7 @@
    "id": "L6-23",
    "lane": "L6",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 1244,
    "function": "_sync_available_skills -> bundled_skills.get_available_skills",
    "trigger": "_tick 1118 -> _sync_available_skills 1244 (every 60 s, 326) -> per session get_available_skills(session.start_directory) (bundled_skills.py:254-277: iterdir ~/.claude/skills + iterdir <project>/.claude/skills, exists() per entry) -> update_session RMW on change",
@@ -4488,7 +4488,7 @@
    "id": "L6-24",
    "lane": "L6",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 540,
    "function": "check_and_send_heartbeats (via _dispatch_heartbeats)",
    "trigger": "_tick 1121 -> _dispatch_heartbeats 1357 -> check_and_send_heartbeats 540: per session cheap eligibility checks; when due: _read_hook_state (566) + send_text_to_tmux_window (tmux_utils.py:173: exit_copy_mode_if_active display-message spawn + tempfile + load-buffer + paste-buffer + send-keys per 10-line batch) + update_session RMW (582)",
@@ -4527,7 +4527,7 @@
    "id": "L6-25",
    "lane": "L6",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 961,
    "function": "_count_untracked_windows / _auto_archive_done_agents / _enforce_oversight_timeouts / _interruptible_sleep",
    "trigger": "_publish_and_enforce 1542 _enforce_oversight_timeouts (O(N) fromisoformat per loop); 1546-1548 every 60 loops: _auto_archive_done_agents (O(N) checks; kill_window spawn per archived agent, new RealTmux per archived agent) and _count_untracked_windows (1 RealTmux: list-sessions + list-windows spawns, O(K windows)); run loop 1590 _interruptible_sleep 919: 1 unlink attempt per second (check_activity_signal 132-150) and an extra state.save on activity",
@@ -4567,7 +4567,7 @@
    "id": "L7-01",
    "lane": "L7",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 1224,
    "function": "_sync_session_ids -> sync_session_id (670-722) -> SessionManager.list_sessions/get_session/add_agent_session_id/set_active_agent_session_id",
    "trigger": "run() loop (monitor_daemon.py:1590) -> _tick (1101) -> _sync_session_ids (1115); gate should_sync_stats(_last_session_id_sync, 10 s) at 1229; ALSO re-run per session from sync_agent_stats at 809 every 60 s",
@@ -4608,7 +4608,7 @@
    "id": "L7-02",
    "lane": "L7",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/history_reader.py",
+   "file": "src/overcode/history_reader.py",
    "line": 596,
    "function": "HistoryFile.get_current_session_id_for_directory (via ClaudeStatsReader.get_current_session_id, stats_reader.py:132)",
    "trigger": "_sync_session_ids (monitor_daemon.py:1224) -> sync_session_id:695 -> reader.get_current_session_id",
@@ -4648,7 +4648,7 @@
    "id": "L7-03",
    "lane": "L7",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 724,
    "function": "_discover_all_session_ids -> ClaudeStatsReader.discover_session_ids (stats_reader.py:141-191) -> HistoryFile.read_all",
    "trigger": "sync_session_id:706-719 slow path: runs when owned_ids non-empty AND stats.input_tokens==0 AND output_tokens==0 AND last_stats_update is set \u2014 i.e. every launched-but-not-yet-prompted (or never-answered) agent, every 10 s until it accrues tokens",
@@ -4689,7 +4689,7 @@
    "id": "L7-04",
    "lane": "L7",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/history_reader.py",
+   "file": "src/overcode/history_reader.py",
    "line": 501,
    "function": "HistoryFile._entries + get_interactions_for_session (543-583), called from get_session_stats:1104",
    "trigger": "_sync_session_stats (monitor_daemon.py:1234, 60 s gate at 1239) -> sync_agent_stats:811 reader.get_stats -> get_session_stats -> hf.get_interactions_for_session",
@@ -4731,7 +4731,7 @@
    "id": "L7-05",
    "lane": "L7",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/history_reader.py",
+   "file": "src/overcode/history_reader.py",
    "line": 934,
    "function": "read_session_file_stats -> _parse_session_lines (803-921), called from get_session_stats:1137 and :1191",
    "trigger": "_sync_session_stats (monitor_daemon.py:1234) -> sync_agent_stats:811 -> get_session_stats loops `for sid in session_ids` (1122)",
@@ -4771,7 +4771,7 @@
    "id": "L7-06",
    "lane": "L7",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/history_reader.py",
+   "file": "src/overcode/history_reader.py",
    "line": 982,
    "function": "read_session_file_stats cache eviction (_session_stats_cache, _SESSION_STATS_CACHE_MAX = 512)",
    "trigger": "same as L7-05",
@@ -4812,7 +4812,7 @@
    "id": "L7-07",
    "lane": "L7",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/history_reader.py",
+   "file": "src/overcode/history_reader.py",
    "line": 1174,
    "function": "get_session_stats subagent/task directory scan (1174-1202) incl. _is_duplicate_subagent (646-672)",
    "trigger": "same as L7-05, per sid per session",
@@ -4853,7 +4853,7 @@
    "id": "L7-08",
    "lane": "L7",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 893,
    "function": "sync_agent_stats -> SessionManager.update_stats (+ update_session at 826/828/883/887) and _apply_container_stats -> update_stats (786)",
    "trigger": "_sync_session_stats (1234, 60 s) per session",
@@ -4893,7 +4893,7 @@
    "id": "L7-09",
    "lane": "L7",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/backends/codex_stats.py",
+   "file": "src/overcode/backends/codex_stats.py",
    "line": 397,
    "function": "CodexStatsReader.get_stats -> _path_for (383) -> _find_by_session_id/_find_by_cwd -> _scan_rollout (154); get_current_session_id (429) -> _find_by_cwd (369)",
    "trigger": "_sync_session_stats (60 s) and _sync_session_ids (10 s) for codex-backend sessions",
@@ -4934,7 +4934,7 @@
    "id": "L7-10",
    "lane": "L7",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/backends/grok_stats.py",
+   "file": "src/overcode/backends/grok_stats.py",
    "line": 311,
    "function": "GrokStatsReader.get_stats -> _scan_updates (149) + _count_prompts (210); get_stored_cost (346) -> _scan_updates again",
    "trigger": "_sync_session_stats (60 s): sync_agent_stats calls reader.get_stats (811) and then get_stored_cost (854) for grok sessions",
@@ -4976,7 +4976,7 @@
    "id": "L7-11",
    "lane": "L7",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/backends/hermes_stats.py",
+   "file": "src/overcode/backends/hermes_stats.py",
    "line": 223,
    "function": "HermesStatsReader.get_stats (425) -> _rows_for (392) / _scan_messages (223); get_stored_cost (472) re-opens the DB; plus the analogous opencode_stats.py:651/709 and opencode2_stats.py:443/498 get_stats/get_stored_cost pairs",
    "trigger": "_sync_session_stats (60 s) per sqlite-backed session",
@@ -5017,7 +5017,7 @@
    "id": "L7-12",
    "lane": "L7",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/backends/opencode_stats.py",
+   "file": "src/overcode/backends/opencode_stats.py",
    "line": 729,
    "function": "OpencodeStatsReader.get_current_session_id (and Opencode2StatsReader.get_current_session_id opencode2_stats.py:518, HermesStatsReader.get_current_session_id hermes_stats.py:496)",
    "trigger": "_sync_session_ids (monitor_daemon.py:1224, 10 s) -> sync_session_id:695",
@@ -5057,7 +5057,7 @@
    "id": "L7-13",
    "lane": "L7",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 1244,
    "function": "_sync_available_skills -> bundled_skills.get_available_skills (bundled_skills.py:257-277)",
    "trigger": "_tick:1117 -> gate should_sync_stats(_last_skills_sync, 60 s) at 1246",
@@ -5096,7 +5096,7 @@
    "id": "L7-14",
    "lane": "L7",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 1254,
    "function": "_sync_process_resources -> process_resources.snapshot_processes + RealTmux.get_pane_pid per session + doctor.find_agent_process + aggregate_tree",
    "trigger": "_tick:1119 -> gate should_sync_stats(_last_resources_sync, 5 s) at 1262",
@@ -5137,7 +5137,7 @@
    "id": "L7-15",
    "lane": "L7",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 1313,
    "function": "_sync_sandbox_state -> doctor._snapshot_process_table + RealTmux.get_pane_pid per session + sandbox_detect.detect_sandbox_states (lsof)",
    "trigger": "_tick:1118 -> gate should_sync_stats(_last_sandbox_sync, 15 s) at 1315",
@@ -5177,7 +5177,7 @@
    "id": "L7-16",
    "lane": "L7",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/status_history.py",
+   "file": "src/overcode/status_history.py",
    "line": 384,
    "function": "rotate_status_history (via _maybe_rotate_history monitor_daemon.py:1128 -> rotate_and_retain 525); row producer log_agent_status (18-56) called at monitor_daemon.py:1460",
    "trigger": "_tick:1124 -> gate should_sync_stats(_last_history_rotation_check, 3600 s) at 1134; producer: _detect_and_enrich per session per loop (2 s), unconditional row append",
@@ -5210,7 +5210,7 @@
     "corrected_cadence": "Hourly check (3600 s gate, 1134); actual full rewrite hourly once N >= ~8, every ~14 h at N=5, every 1-4 days at N<=4 (this machine).",
     "corrected_complexity": "O(N_AGENTS x 54,000) rows parsed + rewritten per hour at steady state (= N x 97 ms on this host); gzip of O(N x 1,800) rows per hour.",
     "cost_at_reference_scale_notes": "",
-    "benchmark_notes": "/private/tmp/claude-502/-Users-mike-Code-overcode-main/544249b6-924e-40f0-863b-d85a4dce8063/scratchpad/bench_l7.py: synthetic 500,000-row / 66.0 MB CSV (real column shape, 50 agent names, 31 h span) -> rotate_status_history 0.90 s = 1.79 us/row = 73.6 MB/s, archive 106 KB gz, active after 63.8 MB; re-run with 0 archivable rows still streams the full file: 0.85 s; _oldest_row_timestamp 0.05 ms. Real file (read-only): 23,260,511 B / 186,917 rows = 124 B/row; oldest row 2026-09-20T18:15 = exactly 30 h before the last archive timestamp 20260922-001507, confirming keep_hours behaviour. Mapper's 6-8 us/row was ~4x pessimistic (constant factor).",
+    "benchmark_notes": "/private/tmp/claude-502/-Users-user-Code-overcode-main/544249b6-924e-40f0-863b-d85a4dce8063/scratchpad/bench_l7.py: synthetic 500,000-row / 66.0 MB CSV (real column shape, 50 agent names, 31 h span) -> rotate_status_history 0.90 s = 1.79 us/row = 73.6 MB/s, archive 106 KB gz, active after 63.8 MB; re-run with 0 archivable rows still streams the full file: 0.85 s; _oldest_row_timestamp 0.05 ms. Real file (read-only): 23,260,511 B / 186,917 rows = 124 B/row; oldest row 2026-09-20T18:15 = exactly 30 h before the last archive timestamp 20260922-001507, confirming keep_hours behaviour. Mapper's 6-8 us/row was ~4x pessimistic (constant factor).",
     "confidence": "high"
    }
   },
@@ -5218,7 +5218,7 @@
    "id": "L7-17",
    "lane": "L7",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/status_history.py",
+   "file": "src/overcode/status_history.py",
    "line": 494,
    "function": "apply_retention -> _archive_glob (349)",
    "trigger": "_maybe_rotate_history (monitor_daemon.py:1128) -> rotate_and_retain:545 hourly",
@@ -5258,7 +5258,7 @@
    "id": "L7-18",
    "lane": "L7",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 1159,
    "function": "_maybe_refresh_model_metadata -> model_metadata.local_cache_age_days / refresh_local_cache (background thread _run_model_metadata_refresh 1203)",
    "trigger": "_tick:1125 -> gate 3600 s at 1171; thread-alive check 1176; backoff check 1178; config auto_refresh (default False, config.py:620)",
@@ -5297,7 +5297,7 @@
    "id": "L7-19",
    "lane": "L7",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 1040,
    "function": "_maybe_push_to_relay -> web_api.get_status_data (web_api.py:107) -> _capture_agent_pane per agent (92) + _get_version (55) + urllib POST",
    "trigger": "_publish_state:1037 every loop -> gate relay interval (default 30 s) at 1050-1052; only when config relay.enabled with url+api_key (config.py:107-130); default disabled",
@@ -5337,7 +5337,7 @@
    "id": "L7-20",
    "lane": "L7",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/usage_monitor.py",
+   "file": "src/overcode/usage_monitor.py",
    "line": 49,
    "function": "UsageMonitor.fetch (called from tui.py:648 inside _fetch_daemon_status_async, a @work(thread=True, exclusive=True, group=\"daemon_status\") worker)",
    "trigger": "tui.py update_daemon_status timer (1 s) -> _fetch_daemon_status_async -> `if self._fleet_has_subscription_usage(monitor_state): self._usage_monitor.fetch()`",
@@ -5376,7 +5376,7 @@
    "id": "L7-21",
    "lane": "L7",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/settings.py",
+   "file": "src/overcode/settings.py",
    "line": 583,
    "function": "resolve_detection_mode -> _session_has_recent_hook_activity (611) [+ ClaudeConfigEditor.are_overcode_hooks_installed] \u2014 called from _tick (monitor_daemon.py:1106) every loop; adjacent to this lane, reported for completeness",
    "trigger": "monitor_daemon.py:1101-1107 `_tick` -> `resolve_detection_mode(self.tmux_session)` unconditionally each loop",
@@ -5417,7 +5417,7 @@
    "id": "L7-22",
    "lane": "L7",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 1546,
    "function": "_publish_and_enforce every-60-loops block: _auto_archive_done_agents (936) + _count_untracked_windows (961)",
    "trigger": "monitor_daemon.py:1546 `if self.state.loop_count % 60 == 0`",
@@ -5457,7 +5457,7 @@
    "id": "L7-23",
    "lane": "L7",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 1110,
    "function": "_tick -> SessionManager.list_sessions (per loop) \u2014 the baseline sessions.json parse that L7-01/L7-08/L7-14 multiply; primary owner is the main-loop lane",
    "trigger": "monitor_daemon.py:1110 every loop",
@@ -7816,14 +7816,14 @@
     "corrected_cadence": "Per dashboard refresh (init/preset/apply-range/Refresh click, analytics.html:560/609/628/631): 3 full get_analytics_sessions parses (sessions, stats, daily endpoints), serialised on a single-threaded HTTPServer (web_server.py:417). Not polled by sisters (sister_poller.py:174 uses /api/status only) and not in any TUI/daemon timer.",
     "corrected_complexity": "O(3 x (S_live parse + S_live x transcript_get_stats + A_parse + A x ~12 us from_dict) + A x response_serialisation) per dashboard refresh; per single call O(A) as claimed. Measured from_dict+copy ~12 us/entry, json.load ~8.5 us/entry (~2.7 us/KB).",
     "fix_preserving_freshness": "(a) Memoise get_analytics_sessions inside the web process keyed on (archive.json st_mtime_ns+st_size, sessions.json st_mtime_ns+st_size, start, end): output is bit-identical (invalidated on any write), collapses the 3 parses per refresh to 1 and repeat clicks to 0. (b) Make get_analytics_stats/get_analytics_daily take the already-built sessions payload (or have analytics.html derive them client-side from the one /sessions response) so a refresh parses once. (c) Move the archive to an append-only JSONL (or SQLite) with start_time indexed so list_archived_sessions(start, end) can skip entries outside the range before json-decoding/from_dict-ing them -- the endpoint already accepts start/end, it just filters after full materialisation (web_api.py:497-509). (d) Use http.server.ThreadingHTTPServer so analytics requests never block sister /api/status polls. (e) Do NOT add a periodic refresh timer to analytics.html without (a). Optional: retention/rotation of archive.json into gz shards like #465 did for the history CSV, but that changes analytics fidelity so only with shards still readable.",
-    "benchmark_notes": "Script: /private/tmp/claude-502/-Users-mike-Code-overcode-main/544249b6-924e-40f0-863b-d85a4dce8063/scratchpad/l11_16/bench.py (uses OVERCODE_STATE_DIR -> scratch, imports real SessionManager and web_api.get_analytics_sessions, synthetic entries mirroring the real archive's 16 keys incl. stats with a 120-float operation_times list; ~3.2 KB/entry on disk vs 3.4 KB real; sessions.json = {} so no live-session transcript reads). Results (warm, perf_counter): A=200 0.6 MB: load 1.6 ms / list_archived 3.9 ms / get_analytics_sessions 5.7 ms / dumps 0.4 ms (0.1 MB). A=2000 6.4 MB: 17.4 / 41.2 / 53.5 / 3.9 ms (1.1 MB). A=10000 32 MB: 95.5 / 263 / 292 / 21.6 ms (5.6 MB). A=20000 64 MB: 198 / 651 / 726 / 40.7 ms (11.3 MB). Verified-bounded side facts: no TUI/daemon caller of list_archived_sessions/_load_archive (only web_api.py:492, data_export.py:68, cli/monitoring.py:467,491 -- all on-demand); web_control_api.py's 21 per-request SessionManager() instances only do list_sessions/get_session (O(live), ~5.5 KB/entry -> ~275 KB at 50 agents, ~1 ms) plus one mkdir stat -- negligible; analytics.html contains no setInterval; sister_poller polls /api/status at the TUI's 10 s _poll_sisters cadence with a 5 s timeout."
+    "benchmark_notes": "Script: /private/tmp/claude-502/-Users-user-Code-overcode-main/544249b6-924e-40f0-863b-d85a4dce8063/scratchpad/l11_16/bench.py (uses OVERCODE_STATE_DIR -> scratch, imports real SessionManager and web_api.get_analytics_sessions, synthetic entries mirroring the real archive's 16 keys incl. stats with a 120-float operation_times list; ~3.2 KB/entry on disk vs 3.4 KB real; sessions.json = {} so no live-session transcript reads). Results (warm, perf_counter): A=200 0.6 MB: load 1.6 ms / list_archived 3.9 ms / get_analytics_sessions 5.7 ms / dumps 0.4 ms (0.1 MB). A=2000 6.4 MB: 17.4 / 41.2 / 53.5 / 3.9 ms (1.1 MB). A=10000 32 MB: 95.5 / 263 / 292 / 21.6 ms (5.6 MB). A=20000 64 MB: 198 / 651 / 726 / 40.7 ms (11.3 MB). Verified-bounded side facts: no TUI/daemon caller of list_archived_sessions/_load_archive (only web_api.py:492, data_export.py:68, cli/monitoring.py:467,491 -- all on-demand); web_control_api.py's 21 per-request SessionManager() instances only do list_sessions/get_session (O(live), ~5.5 KB/entry -> ~275 KB at 50 agents, ~1 ms) plus one mkdir stat -- negligible; analytics.html contains no setInterval; sister_poller polls /api/status at the TUI's 10 s _poll_sisters cadence with a 5 s timeout."
    }
   },
   {
    "id": "L12-01",
    "lane": "L12",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/status_history.py",
+   "file": "src/overcode/status_history.py",
    "line": 18,
    "function": "log_agent_status",
    "trigger": "monitor_daemon.py:1460 inside _detect_and_enrich per-session loop <- _tick monitor_daemon.py:1121-1124 <- run() loop monitor_daemon.py:1590-1593; calculate_interval monitor_daemon.py:909-916 always returns INTERVAL_FAST = settings.py:156 (2 s)",
@@ -7861,7 +7861,7 @@
    "id": "L12-02",
    "lane": "L12",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/status_history.py",
+   "file": "src/overcode/status_history.py",
    "line": 384,
    "function": "rotate_status_history (via rotate_and_retain, _maybe_rotate_history)",
    "trigger": "monitor_daemon.py:1125 `self._maybe_rotate_history(now)` inside _tick (synchronous, blocks the loop) -> monitor_daemon.py:1128-1157 gated by should_sync_stats(_last_history_rotation_check, now, 3600) (monitor_daemon.py:346) -> rotate_and_retain status_history.py:525 -> rotate_status_history status_history.py:384",
@@ -7899,7 +7899,7 @@
    "id": "L12-03",
    "lane": "L12",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/status_history.py",
+   "file": "src/overcode/status_history.py",
    "line": 349,
    "function": "_archive_glob / apply_retention",
    "trigger": "rotate_and_retain status_history.py:544 -> apply_retention :494 -> _archive_glob :349 hourly (monitor_daemon.py:1128-1157); also read_agent_status_history_range :572 and disk_usage_findings :623",
@@ -7937,7 +7937,7 @@
    "id": "L12-04",
    "lane": "L12",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/status_history.py",
+   "file": "src/overcode/status_history.py",
    "line": 112,
    "function": "StatusHistoryFile._full_read / _cached_entries",
    "trigger": "read_agent_status_history status_history.py:236 -> _get_or_create_reader :226 (one module-level reader per path, lives for the process) -> read :78; callers: status_timeline.py:95 (timeline worker every 30 s, tui.py:608) with hours=timeline_hours (presets 1/3/6/12/24, tui_actions/view.py:399-423), daemon_status_bar.py:79 (1 Hz, tui.py:606) with hours=baseline/60+0.1",
@@ -7975,7 +7975,7 @@
    "id": "L12-05",
    "lane": "L12",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/status_history.py",
+   "file": "src/overcode/status_history.py",
    "line": 101,
    "function": "StatusHistoryFile.read (full re-read conditions) / _incremental_read",
    "trigger": "read() status_history.py:89-110: full read whenever size shrank (rotation, L12-02), hours expanded, or first read; incremental when size grew and offset>0 (:101-107)",
@@ -8013,7 +8013,7 @@
    "id": "L12-06",
    "lane": "L12",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/status_history.py",
+   "file": "src/overcode/status_history.py",
    "line": 213,
    "function": "StatusHistoryFile._filter (+ trim in _incremental_read) called at 1 Hz from DaemonStatusBar.fetch_volatile_state",
    "trigger": "tui.py:606 `set_interval(1, self.update_daemon_status)` -> :617-619 _fetch_daemon_status_async -> :674-676 daemon_bar.fetch_volatile_state -> daemon_status_bar.py:77-85 `read_agent_status_history(hours=baseline_minutes/60+0.1, ...)` (only when baseline_minutes>0: pref cyclable 0..180 by 15, tui_actions/view.py:359-369)",
@@ -8051,7 +8051,7 @@
    "id": "L12-07",
    "lane": "L12",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_logic.py",
+   "file": "src/overcode/tui_logic.py",
    "line": 477,
    "function": "calculate_mean_spin_from_history",
    "trigger": "daemon_status_bar.py:83-85 from fetch_volatile_state <- tui.py:674 <- 1 s timer tui.py:606; agent_names is the list returned by compute_active_session_names (tui.py:660-663)",
@@ -8089,7 +8089,7 @@
    "id": "L12-08",
    "lane": "L12",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_widgets/status_timeline.py",
+   "file": "src/overcode/tui_widgets/status_timeline.py",
    "line": 152,
    "function": "StatusTimeline.render -> build_timeline_slots (tui_helpers.py:466) per agent",
    "trigger": "tui.py:608 `set_interval(30, self.update_timeline)` -> :729-765 _fetch_timeline_async (worker) -> call_from_thread(apply_history_data) status_timeline.py:103-108 `self.refresh(layout=True)` -> render() on the MAIN thread; also any resize/layout refresh",
@@ -8127,7 +8127,7 @@
    "id": "L12-09",
    "lane": "L12",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/presence_logger.py",
+   "file": "src/overcode/presence_logger.py",
    "line": 401,
    "function": "read_presence_history",
    "trigger": "status_timeline.py:91 from fetch_history_data <- tui.py:608 30 s timer; cache check presence_logger.py:424-427 invalidates on any mtime/size change; the writer PresenceLogger._run (:296-328) started by every MonitorDaemon (monitor_daemon.py:173-180) appends one row every sample_interval=60 s (:60)",
@@ -8164,7 +8164,7 @@
    "id": "L12-10",
    "lane": "L12",
    "process": "daemon",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 173,
    "function": "PresenceComponent.__init__ -> PresenceLogger.start (per daemon)",
    "trigger": "MonitorDaemon construction; thread loop presence_logger.py:296-328",
@@ -8200,7 +8200,7 @@
    "id": "L12-11",
    "lane": "L12",
    "process": "shared",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/hook_status_detector.py",
+   "file": "src/overcode/hook_status_detector.py",
    "line": 487,
    "function": "HookStatusDetector._read_recent_events (via _most_recent_running_event_age)",
    "trigger": "detect_status hook_status_detector.py:690-696: when hook event == Stop and status is waiting (i.e. every idle agent) -> _most_recent_running_event_age :540 -> _read_recent_events :487. Daemon: per session per 2 s loop (monitor_daemon _detect_and_enrich -> detector.detect_status). TUI in hooks mode: tui.py:1426 detect_status at the 0.25 s fast path (tui.py:600) for the focused agent plus 1-in-4 rotation of the rest (tui_logic.py:920 NON_FOCUSED_CAPTURE_EVERY=4, :923-943)",
@@ -8238,7 +8238,7 @@
    "id": "L12-12",
    "lane": "L12",
    "process": "hook_handler",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/hook_handler.py",
+   "file": "src/overcode/hook_handler.py",
    "line": 340,
    "function": "_rotate_event_log (called from append_hook_event)",
    "trigger": "append_hook_event hook_handler.py:388-391 after EVERY append once `path.stat().st_size > _EVENT_LOG_ROTATE_BYTES` (100 KB, :335); append_hook_event called from handle_hook_event :769 for every hook event",
@@ -8275,7 +8275,7 @@
    "id": "L12-13",
    "lane": "L12",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_widgets/tui_log_panel.py",
+   "file": "src/overcode/tui_widgets/tui_log_panel.py",
    "line": 23,
    "function": "setup_tui_file_logger (tui.log FileHandler, no rotation, root 'overcode' logger forced to DEBUG)",
    "trigger": "tui.py:496-497 at TUI start; every logging call on any overcode.* logger thereafter (11 .debug sites: modal_base.py:43/53/62, preview_pane.py:113/134, summary_config_modal.py:238/335, fullscreen_preview.py:93/117, sister_controller.py:46/57)",
@@ -8312,7 +8312,7 @@
    "id": "L12-14",
    "lane": "L12",
    "process": "web",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/status_history.py",
+   "file": "src/overcode/status_history.py",
    "line": 548,
    "function": "read_agent_status_history_range (web analytics date-range endpoint)",
    "trigger": "web_api.py:600 get_analytics_timeline_range -> read_agent_status_history_range; :568-569 computes hours=(now-start)+1 and calls read_agent_status_history on the SHARED module-level reader (:226), then :572-596 gunzips every archive whose rotation timestamp > start",
@@ -8350,7 +8350,7 @@
    "id": "L12-15",
    "lane": "L12",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/sister_poller.py",
+   "file": "src/overcode/sister_poller.py",
    "line": 126,
    "function": "SisterPoller.poll_all_timelines / _poll_sister_timeline (server side: web_api.get_raw_timeline_data:437)",
    "trigger": "tui.py:756-760 inside _fetch_timeline_async (30 s timer tui.py:608) when has_sisters; sequential urlopen per sister with timeout=5 (sister_poller.py:152); serving web process runs read_agent_status_history(hours) and JSON-encodes every row (web_api.py:437-445)",
@@ -8388,7 +8388,7 @@
    "id": "L12-16",
    "lane": "L12",
    "process": "shared",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/data_export.py",
+   "file": "src/overcode/data_export.py",
    "line": 229,
    "function": "_build_timeline_records (overcode export CLI)",
    "trigger": "export_to_parquet data_export.py:81 -> _build_timeline_records :226 -> read_agent_status_history(hours=24.0) with NO history_file => PATHS.agent_history = ~/.overcode/agent_status_history.csv (settings.py:132-134), the legacy top-level file the daemon no longer writes (daemon writes get_agent_history_path(tmux) monitor_daemon.py:284)",
@@ -8427,7 +8427,7 @@
    "id": "L12-17",
    "lane": "L12",
    "process": "shared",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/status_history.py",
+   "file": "src/overcode/status_history.py",
    "line": 276,
    "function": "clear_old_history",
    "trigger": "no caller in src/ (grep: only defined here; tests only)",
@@ -8468,7 +8468,7 @@
    "id": "L12-18",
    "lane": "L12",
    "process": "shared",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/hook_handler.py",
+   "file": "src/overcode/hook_handler.py",
    "line": 328,
    "function": "_get_hook_event_log_path / _get_hook_state_path (per-agent files never deleted)",
    "trigger": "created on the first hook event of every agent name; no cleanup on archive/terminate found in hook_handler.py, hook_status_detector.py or session_manager (grep hook_state_/hook_events_)",
@@ -8508,7 +8508,7 @@
    "id": "L12-19",
    "lane": "L12",
    "process": "web",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/web_server.py",
+   "file": "src/overcode/web_server.py",
    "line": 376,
    "function": "OvercodeHandler.log_message + web_server_runner.log (web_server.log, no rotation)",
    "trigger": "http.server per request; web_server.py:561 also redirects the subprocess's stderr into the same file",
@@ -8549,7 +8549,7 @@
    "id": "L12-20",
    "lane": "L12",
    "process": "shared",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/hook_handler.py",
+   "file": "src/overcode/hook_handler.py",
    "line": 474,
    "function": "write_hook_state (tool_input stored verbatim) / HookStatusDetector._read_hook_state (json.load per detect)",
    "trigger": "hook_handler.py:765 per hook event writes hook_state_<name>.json with `state[\"tool_input\"] = tool_input` (:474-475); readers: hook_status_detector.py:562 `_read_hook_state` -> json.load at the top of every detect_status (:611) - daemon per agent per 2 s, TUI focused agent at 4 Hz + others ~1 Hz (tui.py:1426, tui_logic.py:920)",
@@ -9418,7 +9418,7 @@
    "id": "L14-01",
    "lane": "L14",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 1864,
    "function": "SupervisorTUI._apply_status_results -> SessionSummary.render",
    "trigger": "set_interval(0.25, update_focused_status) tui.py:601 -> _fetch_statuses_async tui.py:1362 -> call_from_thread(_apply_status_results) tui.py:1520 -> 'for widget in widgets: widget.refresh()' tui.py:1863-1864 (unconditional; the 'changed' bool returned by apply_status_no_refresh session_summary.py:245-330 is discarded at tui.py:1858)",
@@ -9451,14 +9451,14 @@
     "corrected_bound": "per tick: O(N_AGENTS) refresh() + messages, O(min(N_AGENTS, term_rows)) renders",
     "corrected_cadence": "4 Hz (plus 1 Hz from L14-02, 0.2 Hz from L14-09)",
     "corrected_complexity": "O(N_AGENTS) dispatch + O(visible_rows x cols) render/output per tick",
-    "benchmark_notes": "/private/tmp/claude-502/-Users-mike-Code-overcode-main/544249b6-924e-40f0-863b-d85a4dce8063/scratchpad/bench_render.py and bench_query.py (textual 7.5.0 run_test, size 300x100; real Session template copied from ~/.overcode/sessions/sessions.json read-only). Per-row render ~0.65 ms all-in vs mapper's 0.35 ms; same order."
+    "benchmark_notes": "/private/tmp/claude-502/-Users-user-Code-overcode-main/544249b6-924e-40f0-863b-d85a4dce8063/scratchpad/bench_render.py and bench_query.py (textual 7.5.0 run_test, size 300x100; real Session template copied from ~/.overcode/sessions/sessions.json read-only). Per-row render ~0.65 ms all-in vs mapper's 0.35 ms; same order."
    }
   },
   {
    "id": "L14-02",
    "lane": "L14",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 722,
    "function": "SupervisorTUI._apply_daemon_status",
    "trigger": "set_timer(1.7, set_interval(1, update_daemon_status)) tui.py:605 -> _fetch_daemon_status_async tui.py:633 -> call_from_thread(_apply_daemon_status) tui.py:679 -> 'for widget in self.query(SessionSummary): ... widget.refresh()' tui.py:722-725, then daemon_bar.refresh() tui.py:726",
@@ -9498,7 +9498,7 @@
    "id": "L14-03",
    "lane": "L14",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_widgets/session_summary.py",
+   "file": "src/overcode/tui_widgets/session_summary.py",
    "line": 262,
    "function": "SessionSummary.apply_status_no_refresh (called per widget from _apply_status_results on the main thread)",
    "trigger": "tui.py:601 0.25 s timer -> _apply_status_results tui.py:1721 loop 'for widget in widgets' (1734) -> widget.apply_status_no_refresh (1858) -> content.rstrip().split('\\n') + extract_from_pane(content, patterns) session_summary.py:262-268; plus per-widget datetime.fromisoformat (tui.py:1808), compute_stall_state, should_send_stall_notification, detector.get_status_detail (1866), and 'widget.any_has_burn = any(... for b in burn_rates.values())' inside the per-widget loop (tui.py:1755-1758)",
@@ -9538,7 +9538,7 @@
    "id": "L14-04",
    "lane": "L14",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_widgets/preview_pane.py",
+   "file": "src/overcode/tui_widgets/preview_pane.py",
    "line": 112,
    "function": "PreviewPane.update_from_widget -> _build_content -> Static.update (layout=True)",
    "trigger": "tui.py:601 0.25 s timer -> _apply_status_results -> 'if self.preview_visible: self._update_preview()' tui.py:1870 -> _update_preview tui.py:2971-2985 -> update_from_widget preview_pane.py:96-120 -> content_widget.update(self._build_content()) 112 -> textual Static.update -> self.refresh(layout=True) (_static.py:85-95) -> _check_refresh posts Layout -> Screen._layout_required -> _refresh_layout -> compositor.reflow full arrange (screen.py:1345, _compositor.py:365-431); also call_after_refresh(scroll_end) 117",
@@ -9578,7 +9578,7 @@
    "id": "L14-05",
    "lane": "L14",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 1340,
    "function": "self.query(SessionSummary) / query('.modal.visible') DOM walks per fast tick",
    "trigger": "0.25 s timer -> update_focused_status list(self.query(SessionSummary)) tui.py:1340; worker _fetch_statuses_async -> _get_focused_widget (1384) -> _get_widgets_in_session_order (2338, query + sort); _apply_status_results query (1732); _update_preview -> _get_widgets_in_session_order (2977); _should_recover_focus -> _any_modal_visible query('.modal.visible') (1151) every tick (1268-1298); plus 1 Hz _apply_daemon_status (722), 5 s _apply_stats_results (1905), 10 s update_session_widgets x6 (2054, 2089, 2096, 2115, 2295, 2353)",
@@ -9618,7 +9618,7 @@
    "id": "L14-06",
    "lane": "L14",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_widgets/daemon_status_bar.py",
+   "file": "src/overcode/tui_widgets/daemon_status_bar.py",
    "line": 62,
    "function": "DaemonStatusBar.fetch_volatile_state (run inside _fetch_daemon_status_async thread worker, 1 Hz, no in-progress guard)",
    "trigger": "tui.py:605 set_interval(1, update_daemon_status) -> _fetch_daemon_status_async tui.py:633 (@work thread=True exclusive=True group='daemon_status', no _in_progress guard unlike fast_status 1335 / slow_stats 1538) -> daemon_bar.fetch_volatile_state(baseline_minutes=...) tui.py:673 -> when baseline_minutes > 0: read_agent_status_history (daemon_status_bar.py:78-81) + calculate_mean_spin_from_history (tui_logic.py:446-497) + compute_window_burn (daemon_status_bar.py:96-106 -> tui_logic.py:533-600 -> stats_reader.get_window_token_usage -> history_reader.get_session_window_token_usage 1290-1340 -> read_window_token_usage 1228-1280)",
@@ -9661,7 +9661,7 @@
    "id": "L14-07",
    "lane": "L14",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 1370,
    "function": "SupervisorTUI._fetch_statuses_async (session_manager.list_sessions + get_monitor_daemon_state each tick)",
    "trigger": "tui.py:601 0.25 s timer -> _fetch_statuses_async: 'fresh_sessions = {s.id: s for s in self.session_manager.list_sessions()}' tui.py:1370 and 'daemon_state = get_monitor_daemon_state(self.tmux_session)' tui.py:1387; same files also loaded at 1 Hz (tui.py:653 via daemon_bar._session_manager.list_sessions, and 641), 5 s (1546, 1976), and in update_session_widgets (2032)",
@@ -9702,7 +9702,7 @@
    "id": "L14-08",
    "lane": "L14",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 2000,
    "function": "SupervisorTUI.update_session_widgets (+ _recompute_cell_column_widths, _reorder_session_widgets)",
    "trigger": "set_interval(10, refresh_sessions) tui.py:599 -> _fetch_sessions_async 894 -> _apply_sessions 900 -> update_session_widgets 921; also on_resize 799, sort/filter/tag actions, _apply_remote_sessions 1649",
@@ -9742,7 +9742,7 @@
    "id": "L14-09",
    "lane": "L14",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 1919,
    "function": "SupervisorTUI._apply_stats_results",
    "trigger": "set_interval(5, _update_stats_async) tui.py:604 -> _update_stats_async 1527 -> call_from_thread(_apply_stats_results) 1612 -> 'if claude_stats is not None or ...: changed_widgets.append(widget)' 1917-1918 -> '_column_widths_dirty = True; _recompute_cell_column_widths(); for widget in changed_widgets: widget.refresh()' 1919-1924",
@@ -9781,7 +9781,7 @@
    "id": "L14-10",
    "lane": "L14",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 1990,
    "function": "SupervisorTUI._apply_summaries",
    "trigger": "set_timer(3.3, set_interval(5, _update_summaries_async)) tui.py:609 -> _update_summaries_async 1929 (returns early unless summarizer enabled) -> call_from_thread(_apply_summaries) 1982 -> 'for widget in self.query(SessionSummary): ... widget.refresh()' 1990-1997",
@@ -9820,7 +9820,7 @@
    "id": "L14-11",
    "lane": "L14",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_widgets/status_timeline.py",
+   "file": "src/overcode/tui_widgets/status_timeline.py",
    "line": 80,
    "function": "StatusTimeline.fetch_history_data / render",
    "trigger": "set_interval(30, update_timeline) tui.py:607 -> _fetch_timeline_async 733 -> timeline.fetch_history_data(sessions) 754 (worker) -> call_from_thread(apply_history_data) 763 -> self.refresh(layout=True) status_timeline.py:~118 -> render() 150-290; also fired from _apply_sessions whenever a new session name appears (tui.py:944-945) and on first remote arrival (1653)",
@@ -9861,7 +9861,7 @@
    "id": "L14-12",
    "lane": "L14",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 1436,
    "function": "_fetch_statuses_async / _update_stats_async ThreadPoolExecutor churn",
    "trigger": "0.25 s timer -> 'with ThreadPoolExecutor(max_workers=min(8, len(sessions))) as executor' tui.py:1436-1437; 5 s timer -> tui.py:1573 and 1600",
@@ -9900,7 +9900,7 @@
    "id": "L14-13",
    "lane": "L14",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 1627,
    "function": "_poll_sisters_async / _fetch_timeline_async sister polls (thread worker pile-up)",
    "trigger": "set_interval(10, _poll_sisters) tui.py:612 -> _poll_sisters_async 1627 -> SisterPoller.poll_all (sister_poller.py:74-80, sequential, urlopen timeout=5 per sister at 152); set_interval(30, update_timeline) -> poll_all_timelines (tui.py:758); set_interval(1.5, _poll_focused_sister) 615 -> poll_single_agent timeout=3 (sister_poller.py:99)",
@@ -9940,7 +9940,7 @@
    "id": "L14-14",
    "lane": "L14",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 2971,
    "function": "_update_preview also invoked from watch_focused_session_index / _apply_focused_sister / _optimistic_update_remote",
    "trigger": "watch_focused_session_index tui.py:1300-1332 (reactive always_update=True at 259, so it fires on every assignment incl. _restore_focus_in_update every 10 s at 2274-2279 and _reanchor_selection 1170) -> _update_preview 1320; _apply_focused_sister 1695; _optimistic_update_remote 1715",
@@ -9980,7 +9980,7 @@
    "id": "L14-15",
    "lane": "L14",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 795,
    "function": "SupervisorTUI.on_resize",
    "trigger": "Textual Resize event (terminal / tmux pane size change) -> _update_capture_lines 797 -> self.refresh() 798 (App-level: full-screen repaint) -> update_session_widgets() 799 (force_refresh=True path: every row refreshed, all widths recomputed, header updated) -> compact mode also _schedule_agent_window_resize 805 (subprocess worker)",
@@ -10021,7 +10021,7 @@
    "id": "L14-16",
    "lane": "L14",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 2764,
    "function": "_apply_jobs / JobSummary.refresh_job",
    "trigger": "set_interval(5, _refresh_jobs) tui.py:617 -> _refresh_jobs 2744 (thread worker, list_jobs reads jobs state JSON) -> call_from_thread(_apply_jobs) 2750 -> 'self.jobs = jobs' (reactive compare O(J)) 2755 -> refresh_job on every existing widget 2779 (job_summary.py:127-129) regardless of tui_mode; JobSummary widgets stay mounted inside the hidden #jobs-container",
@@ -10046,7 +10046,7 @@
     "cost_now": "Typical (jobs tmux session absent): 1 tmux has-session per 5 s = ~1 ms/5 s, negligible. Typical with jobs session present and 0-5 running jobs (W~5): 8-28 subprocesses per 5 s (~2-6/s); measured 4.4 ms wall/0.64 ms python CPU per tmux client call and 17 ms wall per pgrep => ~50-180 ms wall and ~30-100 ms CPU (mostly in tmux client/server + pgrep, ~5-18 ms in the TUI process) per 5 s = 1-2% of a core. jobs.json here is 2.2 KB (json.load ~50 us).",
     "cost_at_reference": "J_JOBS=50 running jobs (W=50 windows): 3+50+200 = 253 subprocesses per 5 s (~50/s): 203 tmux commands x 4.4 ms + 50 pgrep x 17 ms = ~1.75 s wall per sweep; CPU ~203 x ~2.5 ms (client+server+python) + 50 x ~15 ms (pgrep enumerates all processes on macOS) = ~1.2 s per 5 s = ~25% of a core system-wide (TUI process share ~0.64 ms x 253 = ~3%, the rest shows under tmux and pgrep) plus ~40 tmux commands/s of server load on the shared tmux server (K_TMUX). Worker thread is busy ~35% of the time. Main-thread part stays ~0.6 ms per 5 s.",
     "cliff_threshold": ">10% core at ~20 running jobs (3+20+80 = 103 subprocesses/5 s: 83 tmux x 2.5 ms + 20 pgrep x 15 ms = ~0.5 s CPU/5 s). Sweep duration exceeds the 5 s interval at ~150 running jobs (753 subprocesses x ~6 ms avg + 150 pgrep x 17 ms = ~7 s), after which exclusive=True cancels but cannot stop the running thread, so sweeps overlap. >150 tmux cmds/s (server saturation) at ~185 running jobs. Not J_total: completed/killed jobs are skipped at job_launcher.py:125 (they only cost json.load).",
-    "method": "static + benchmark (headless Textual harness at /private/tmp/claude-502/-Users-mike-Code-overcode-main/544249b6-924e-40f0-863b-d85a4dce8063/scratchpad/l14_verify.py for _apply_jobs/render counts; subprocess timing of tmux list-sessions/list-windows and pgrep -P in the same scratchpad)",
+    "method": "static + benchmark (headless Textual harness at /private/tmp/claude-502/-Users-user-Code-overcode-main/544249b6-924e-40f0-863b-d85a4dce8063/scratchpad/l14_verify.py for _apply_jobs/render counts; subprocess timing of tmux list-sessions/list-windows and pgrep -P in the same scratchpad)",
     "freshness_needed": "Jobs list and completion detection: 5 s is fine (jobs view is a secondary mode; completion is only surfaced in the list and preview).",
     "fix_preserving_freshness": "Keep the 5 s cadence but make the sweep O(1) subprocesses: (1) call list_windows(include_command=False) (already supported, tmux_manager.py:280-283) to drop the per-window list-panes; (2) replace per-job get_pane_pid + pgrep with ONE 'tmux list-panes -a -F \"#{session_name}\\t#{window_name}\\t#{pane_pid}\"' and ONE 'ps -axo pid,ppid' (or a single pgrep -P with a comma-separated parent list) then compute children-of-each-pane in Python => 2-3 subprocesses per sweep regardless of J; (3) skip the whole sweep when tui_mode != 'jobs' AND jobs.json mtime is unchanged AND no job is running (nothing can change), or at minimum skip when there are no running jobs; (4) cache the TmuxManager Session/Window objects (libtmux re-queries the server on every .windows/.panes access).",
     "benchmark_notes": "tmux list-sessions best/avg 4.47/4.86 ms, tmux list-windows 3.89/4.37 ms, pgrep -P 1 16.6/17.4 ms wall; python-side CPU per subprocess.run of tmux 0.64 ms. Headless: _apply_jobs J=50 mount path 6.31 ms, steady refresh path 0.59 ms, 0 JobSummary.render calls while hidden; list[Job]==list[Job] compare <1 us (short-circuits).",
@@ -10061,7 +10061,7 @@
    "id": "L14-17",
    "lane": "L14",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 2924,
    "function": "_update_column_headers (Static.update -> layout=True full reflow)",
    "trigger": "_recompute_cell_column_widths tui.py:1020 (called at 5 s from _apply_stats_results and 10 s from update_session_widgets, and whenever dirty) -> _update_column_headers 2921-2960 -> header_widget.update(header_line) 2958 -> textual Static.update refresh(layout=True) -> Screen layout -> compositor.reflow (full arrange of every mounted widget)",
@@ -10102,7 +10102,7 @@
    "id": "L14-18",
    "lane": "L14",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 583,
    "function": "_record_heartbeat / _mark_event / _flush_heartbeat (event-loop timing probe)",
    "trigger": "set_interval(0.1, _record_heartbeat) tui.py:583 (enabled by default via history_retention.event_loop_timing_enabled) + _mark_event at the start/end of every apply callback (706, 727, 1646, 1655, 1726, 1882, 1901, 1927, 1986, 1998) + set_interval(5, _flush_heartbeat) 584",
@@ -10143,7 +10143,7 @@
    "id": "L14-19",
    "lane": "L14",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_widgets/daemon_panel.py",
+   "file": "src/overcode/tui_widgets/daemon_panel.py",
    "line": 49,
    "function": "DaemonPanel._fetch_logs_async / TuiLogPanel._fetch_logs_async",
    "trigger": "set_interval(1.0, _refresh_logs) daemon_panel.py:40 and tui_log_panel.py:60 -> gated by 'if not self.display: return' (43, 63) -> thread worker: get_monitor_daemon_state json.load (daemon_panel.py:52) + tail_file_lines(max_lines=100, max_bytes=256 KB) on first read or after rotation (daemon_logging.py:34-58) else f.seek(offset); f.read() of the appended bytes -> call_from_thread(_apply_logs) -> refresh() -> render of 16-20 lines",
@@ -10184,7 +10184,7 @@
    "id": "L14-20",
    "lane": "L14",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 821,
    "function": "_resize_agent_windows_async (periodic agent window resize, compact mode)",
    "trigger": "set_interval(15, _periodic_agent_resize) tui.py:623 -> _schedule_agent_window_resize 812 -> thread worker 821-883: tmux display-message + list-windows, then resize-window only for mismatches (windows_needing_resize tui_logic.py:946-964)",
@@ -10225,7 +10225,7 @@
    "id": "L14-21",
    "lane": "L14",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_widgets/session_summary.py",
+   "file": "src/overcode/tui_widgets/session_summary.py",
    "line": 410,
    "function": "SessionSummary.render per-call overheads (get_terminal_size syscall, fn-local imports, ColumnContext construction, has_focus/classes checks)",
    "trigger": "every refresh() of a visible row (L14-01/02/09/10)",
@@ -10265,7 +10265,7 @@
    "id": "L14-22",
    "lane": "L14",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 463,
    "function": "compose (always-mounted modal widgets inflate the DOM)",
    "trigger": "compose() tui.py:452-489 mounts 10 modals (SummaryConfigModal with one Checkbox per SUMMARY_COLUMN = 49 + group headers, NewAgentModal, JumpModal, ...) + FullscreenPreview + HelpOverlay that stay in the DOM hidden",
@@ -10305,7 +10305,7 @@
    "id": "L14-23",
    "lane": "L14",
    "process": "tui",
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 1723,
    "function": "call_from_thread main-thread occupancy (sum of apply callbacks)",
    "trigger": "all thread workers hand results to the loop via App.call_from_thread (textual app.py:1689-1725: run_coroutine_threadsafe + future.result(), worker blocks until the callback finishes): _apply_status_results 4/s, _apply_daemon_status 1/s, panels 2/s, _apply_stats 0.2/s, _apply_sessions 0.1/s, _apply_summaries 0.2/s, _apply_jobs 0.2/s, sisters 0.67/s",
@@ -14452,7 +14452,7 @@
    "function": "hook_events_<name>.jsonl rotation keeps 200 LINES but triggers on 100 KB: once lines average >512 B every hook event readlines() and rewrites the whole file",
    "trigger": "historical incident src/overcode/hook_handler.py:333-389 (hook event log, added for #448; no tracking issue) (2026-08-20)",
    "cadence": "see incident",
-   "operation": "append_hook_event writes the full tool_input per event (hook_handler.py:378-379, no truncation) then, if size > _EVENT_LOG_ROTATE_BYTES=100 KB (388-389), _rotate_event_log (337-352) reads ALL lines and rewrites the last 200. Edit/Write/MultiEdit inputs are KBs each, so 200 lines stay well over 100 KB and the rotation fires on EVERY subsequent event. Measured locally (read-only): hook_events_bobbit.jsonl = 1,426,096 B in exactly 200 lines (max line 9,012 B); miketap 367 KB / 200 lines with a 42,322 B line.",
+   "operation": "append_hook_event writes the full tool_input per event (hook_handler.py:378-379, no truncation) then, if size > _EVENT_LOG_ROTATE_BYTES=100 KB (388-389), _rotate_event_log (337-352) reads ALL lines and rewrites the last 200. Edit/Write/MultiEdit inputs are KBs each, so 200 lines stay well over 100 KB and the rotation fires on EVERY subsequent event. Measured locally (read-only): hook_events_bobbit.jsonl = 1,426,096 B in exactly 200 lines (max line 9,012 B); another agent's log 367 KB / 200 lines with a 42,322 B line.",
    "scales_with": [
     "R_HOOKS",
     "N_AGENTS",
@@ -16513,175 +16513,175 @@
    "lane": "L3"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_widgets/daemon_status_bar.py",
+   "file": "src/overcode/tui_widgets/daemon_status_bar.py",
    "line": 182,
    "function": "DaemonStatusBar.render",
    "why_bounded": "Pure in-memory; ~4 passes over monitor_state.sessions plus a sort in calculate_safe_break_duration (tui_helpers.py:701-758) and a loop over sister sessions; measured 33 us at 50 sessions; O(N_AGENTS + sister sessions) at 1 Hz.",
    "lane": "L4"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_widgets/daemon_status_bar.py",
+   "file": "src/overcode/tui_widgets/daemon_status_bar.py",
    "line": 71,
    "function": "DaemonStatusBar.fetch_volatile_state (PID/config probes)",
    "why_bounded": "is_supervisor_daemon_running/is_web_server_running are one PID-file read + kill(0) each (pid_utils.py:40-49); SummarizerClient.is_available -> get_summarizer_config uses the config.py cache (5 s TTL + mtime check, config.py:21-71); get_web_server_url reads a tiny port file. Constant ~5 syscalls per second, no growth axis. (The baseline>0 branches are L4-09/L4-10/L4-11.)",
    "lane": "L4"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_widgets/daemon_panel.py",
+   "file": "src/overcode/tui_widgets/daemon_panel.py",
    "line": 50,
    "function": "DaemonPanel._fetch_logs_async / _apply_logs / render",
    "why_bounded": "Gated by self.display (hidden by default, daemon_panel.py:44-46). First read and post-rotation read use tail_file_lines capped at 256 KB / 100 lines (daemon_logging.py:34-58); steady state reads only bytes appended since the saved offset (bounded by the daemon's write rate); rotation detected via st_size < offset; log_lines capped at 100; render scans <=16 lines with 6 substring tests each. get_monitor_daemon_state per second is a 9 KB JSON parse (96 us measured, O(N_AGENTS)).",
    "lane": "L4"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_widgets/tui_log_panel.py",
+   "file": "src/overcode/tui_widgets/tui_log_panel.py",
    "line": 70,
    "function": "TuiLogPanel._fetch_logs_async / render",
    "why_bounded": "Same structure as DaemonPanel: display gate (tui_log_panel.py:65), tail_file_lines 256 KB cap, incremental offset reads, 100-line buffer, <=20 rendered lines with line[:160] truncation. The TUI log is written by the TUI itself so its growth rate is self-limited.",
    "lane": "L4"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/daemon_logging.py",
+   "file": "src/overcode/daemon_logging.py",
    "line": 34,
    "function": "tail_file_lines",
    "why_bounded": "Seeks to size-max_bytes (256 KB) before reading; measured 276 us on a 5.2 MB log; independent of log size (W_WALLCLOCK).",
    "lane": "L4"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_widgets/status_timeline.py",
+   "file": "src/overcode/tui_widgets/status_timeline.py",
    "line": 53,
    "function": "StatusTimeline.label_width / timeline_width",
    "why_bounded": "max(len(name)) over sessions (O(N_AGENTS)) and one shutil.get_terminal_size (1.2 us), called twice per render; width clamped to [20, 200].",
    "lane": "L4"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_widgets/status_timeline.py",
+   "file": "src/overcode/tui_widgets/status_timeline.py",
    "line": 119,
    "function": "StatusTimeline._build_timeline",
    "why_bounded": "Dead code in the TUI path (render uses build_timeline_slots); O(rows) if ever called.",
    "lane": "L4"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_widgets/fullscreen_preview.py",
+   "file": "src/overcode/tui_widgets/fullscreen_preview.py",
    "line": 53,
    "function": "FullscreenPreview._build_content / show / hide",
    "why_bounded": "Event-driven (user presses f): one Text.from_ansi pass over <=capture_lines (13-26 ms for 500-1,000 lines), hide() does one linear query over SessionSummary widgets. No timer.",
    "lane": "L4"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_widgets/job_summary.py",
+   "file": "src/overcode/tui_widgets/job_summary.py",
    "line": 37,
    "function": "JobSummary.render",
    "why_bounded": "Constant work per job (2 fromisoformat, 7 appends, ~30 us). _apply_jobs (tui.py:2783-2787) refreshes every job widget every 5 s unconditionally, but J_JOBS=50 -> 10 renders/s ~ 0.3 ms/s. pane_content reactive compares lists O(lines) once per second only in jobs mode.",
    "lane": "L4"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_widgets/command_bar.py",
+   "file": "src/overcode/tui_widgets/command_bar.py",
    "line": 376,
    "function": "CommandBar._find_target_session / on_key / on_input_submitted / watch_expanded",
    "why_bounded": "All event-driven; _find_target_session is one O(N_AGENTS) in-memory scan; no timers, no file I/O (except L4-14).",
    "lane": "L4"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_widgets/session_summary.py",
+   "file": "src/overcode/tui_widgets/session_summary.py",
    "line": 292,
    "function": "SessionSummary.watch_summary_detail / watch_summary_content_mode (reactive watchers)",
    "why_bounded": "Textual reactives fire watchers only when the value changes; the app assigns them on user actions (tui_actions/view.py:135,163) and at widget mount (tui.py:2211-2213), so periodic assignments of equal values do not trigger refresh.",
    "lane": "L4"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_widgets/session_summary.py",
+   "file": "src/overcode/tui_widgets/session_summary.py",
    "line": 300,
    "function": "SessionSummary._build_column_context",
    "why_bounded": "Pure in-memory: 2 fromisoformat, one regex only when busy_sleeping (extract_sleep_duration), function-local imports (sys.modules hits), frozenset class checks; measured 6.2 us. Per-row cost is part of L4-01 but has no independent growth axis.",
    "lane": "L4"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_widgets/session_summary.py",
+   "file": "src/overcode/tui_widgets/session_summary.py",
    "line": 434,
    "function": "SessionSummary._render_content_area -> tui_helpers.get_summary_content_text",
    "why_bounded": "Pure string slicing bounded by remaining_width; two Text.plain joins over ~50 fragments.",
    "lane": "L4"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_widgets/session_summary.py",
+   "file": "src/overcode/tui_widgets/session_summary.py",
    "line": 191,
    "function": "SessionSummary._status_patterns -> status_patterns.get_patterns",
    "why_bounded": "get_patterns memoizes per backend name in _PATTERNS_BY_BACKEND (status_patterns.py:418-431); get_backend is a dict lookup (backends/__init__.py:46-48).",
    "lane": "L4"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_widgets/session_summary.py",
+   "file": "src/overcode/tui_widgets/session_summary.py",
    "line": 150,
    "function": "SessionSummary.update_status / apply_status (synchronous legacy path)",
    "why_bounded": "Not called by the running TUI (grep: no callers of widget.update_status()/apply_status( in tui.py or tui_actions); only the batched apply_status_no_refresh path is live.",
    "lane": "L4"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/summary_columns.py",
+   "file": "src/overcode/summary_columns.py",
    "line": 1591,
    "function": "render_summary_cells / pad_and_join_cells / compute_column_widths / render_header_cells",
    "why_bounded": "Fixed 49-column table (SUMMARY_COLUMNS); per row O(49) with cell_len (Rich LRU-cached for short strings); measured 70 us + 23 us; no growth axis beyond N_AGENTS rows (accounted in L4-01/L4-05). Placeholder/visibility lambdas are O(1).",
    "lane": "L4"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/summary_columns.py",
+   "file": "src/overcode/summary_columns.py",
    "line": 1095,
    "function": "render_status_plain (reverse lookup over ALL_STATUSES)",
    "why_bounded": "CLI-only render_plain path (not used by SessionSummary.render); ALL_STATUSES has 12 entries.",
    "lane": "L4"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/summary_columns.py",
+   "file": "src/overcode/summary_columns.py",
    "line": 92,
    "function": "get_skill_emoji / get_wrapper_emoji / burn_color_for_rate / render_model",
    "why_bounded": "Per-row micro-allocations: dict copy+update of ~10 entries, settings.get_user_config() is a process-global cache (settings.py:464-469, only reload_user_config re-reads), model_short_name is a dict lookup + small heuristic. All O(1); included in the 110 us row render.",
    "lane": "L4"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/summary_groups.py",
+   "file": "src/overcode/summary_groups.py",
    "line": 29,
    "function": "SUMMARY_GROUPS / get_default_columns_for_level",
    "why_bounded": "Static tables; get_default_columns_for_level is O(49) and only called from the config modal.",
    "lane": "L4"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_render.py",
+   "file": "src/overcode/tui_render.py",
    "line": 134,
    "function": "render_ai_summarizer_section (and other tui_render helpers)",
    "why_bounded": "Pure O(1) Text builders; only render_ai_summarizer_section is used at runtime (daemon_status_bar.py:276-298); render_session_summary_line/render_spin_stats/etc. have no runtime callers (test-only legacy).",
    "lane": "L4"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.tcss",
+   "file": "src/overcode/tui.tcss",
    "line": 26,
    "function": "stylesheet (#timeline max-height 20, #sessions-container.list-mode max-height 30%, #daemon-panel/#tui-log-panel display:none)",
    "why_bounded": "No transitions/animations declared; :hover/:focus rules trigger repaints only on mouse/focus events; the max-height rules bound the number of painted rows (though not the timeline's render() work, see L4-06).",
    "lane": "L4"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 2036,
    "function": "update_session_widgets / _reorder_session_widgets / _recalc_column_widths",
    "why_bounded": "~8 O(N_AGENTS) passes every 10 s; DOM moves skipped when order already matches (tui.py:2371-2377); widget count = displayed sessions only (filter_visible_sessions) plus terminated ghosts GC'd after 600 s (_TERMINATED_GC_SECONDS tui.py:393, 1884-1895). Per-widget pane_content memory <= capture lines (100 non-focused, 500-1,000 focused) ~ <=6 MB at 200 agents.",
    "lane": "L4"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 1127,
    "function": "_get_focused_widget / _get_widgets_in_session_order / self.query(SessionSummary)",
    "why_bounded": "Full DOM query + O(N log N) sort, called ~4-6 times per 250 ms tick from the fast path, apply, daemon-status and preview code; at 200 agents ~25k list ops/s (<0.5% core).",
    "lane": "L4"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/status_history.py",
+   "file": "src/overcode/status_history.py",
    "line": 63,
    "function": "StatusHistoryFile.read (used by timeline and daemon status bar)",
    "why_bounded": "Binary-seek to the window cutoff, incremental tail reads keyed on mtime/size, module-level reader shared by both callers; window expansion triggers one full seek+parse then stays cached (no thrash between the 3 h timeline window and the <=3.1 h baseline window). Measured 13 ms cold / 0.24 ms warm for 15.5k rows on the 22 MB file. Retained rows scale with the window (see L4-07 for the memory side).",
    "lane": "L4"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon_state.py",
+   "file": "src/overcode/monitor_daemon_state.py",
    "line": 333,
    "function": "get_monitor_daemon_state (as used by DaemonPanel/daemon-status worker)",
    "why_bounded": "Single JSON parse of monitor_daemon_state.json, O(N_AGENTS) entries; 96 us for 9 KB here; per-second use is in worker threads except DaemonPanel (visible-only).",
@@ -16863,392 +16863,392 @@
    "lane": "L5"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 909,
    "function": "calculate_interval",
    "why_bounded": "Always returns INTERVAL_FAST (=2 s from settings.py:156); no adaptive logic, so cadence is a constant \u2014 this is also why every per-loop site above runs at 0.5 Hz regardless of fleet idleness.",
    "lane": "L6"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 919,
    "function": "_interruptible_sleep",
    "why_bounded": "Sleeps in 1 s chunks; one unlink() per second for the activity signal (check_activity_signal 132-150, no exists() pre-check); an extra state.save only when the signal fires.",
    "lane": "L6"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 1004,
    "function": "_publish_state / MonitorDaemonState.save",
    "why_bounded": "One O(N) serialisation + fsync + rename per loop (~3 KB/session); supervisor_stats.json read is a tiny file; presence.get_current_state is a heartbeat-file read plus Quartz calls.",
    "lane": "L6"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon_state.py",
+   "file": "src/overcode/monitor_daemon_state.py",
    "line": 237,
    "function": "MonitorDaemonState.update_summaries",
    "why_bounded": "Six O(N) sums over in-memory session states per save.",
    "lane": "L6"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon_core.py",
+   "file": "src/overcode/monitor_daemon_core.py",
    "line": 25,
    "function": "calculate_time_accumulation / calculate_median / should_sync_stats / should_auto_archive / should_enforce_oversight_timeout / is_heartbeat_eligible / is_heartbeat_due / parse_datetime_safe",
    "why_bounded": "Pure O(1) arithmetic/parsing (calculate_median sorts operation_times which track_session_stats caps at 100 entries via op_times[-100:] at monitor_daemon.py:431).",
    "lane": "L6"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 1128,
    "function": "_maybe_rotate_history (frequency)",
    "why_bounded": "should_sync_stats gate makes the CHECK hourly (3600 s at 344); the rewrite it triggers is L6-09 and is not bounded in blocking time.",
    "lane": "L6"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 1159,
    "function": "_maybe_refresh_model_metadata / _run_model_metadata_refresh",
    "why_bounded": "Hourly stat-only check; network fetch on a daemon thread; 6 h failure back-off; opt-in via config.",
    "lane": "L6"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 375,
    "function": "_migrate_legacy_window_ids",
    "why_bounded": "Runs once per daemon lifetime (flag at 1113-1115); one list_windows call.",
    "lane": "L6"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 1476,
    "function": "_log_hook_event",
    "why_bounded": "Dict lookups on the default detector's _last_detect_phase; logs only on phase change (sticky_green phase strings embed the age so can change per loop, but that state lasts <=1.5 s).",
    "lane": "L6"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 1514,
    "function": "_cleanup_stale",
    "why_bounded": "O(N) set difference per loop (though it misses several dicts \u2014 L6-19, memory only).",
    "lane": "L6"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 985,
    "function": "_enforce_oversight_timeouts",
    "why_bounded": "O(N) datetime.fromisoformat per loop; writes only on expiry.",
    "lane": "L6"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 936,
    "function": "_auto_archive_done_agents",
    "why_bounded": "Every 60 loops; O(N) pure checks; spawns only per archived agent.",
    "lane": "L6"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 961,
    "function": "_count_untracked_windows",
    "why_bounded": "Every 60 loops; one list-sessions + one list-windows spawn; O(K windows in session).",
    "lane": "L6"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 540,
    "function": "check_and_send_heartbeats",
    "why_bounded": "Per-session sends gated by heartbeat_frequency_seconds; O(N) cheap checks per loop.",
    "lane": "L6"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 1244,
    "function": "_sync_available_skills",
    "why_bounded": "60 s cadence, O(N * skills) stats, write on change only.",
    "lane": "L6"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/session_manager.py",
+   "file": "src/overcode/session_manager.py",
    "line": 26,
    "function": "read_git_context_from_disk (a96ff0f mitigation)",
    "why_bounded": "Verified: subprocess-free walk to .git + HEAD read; the git-subprocess fallback (665-697) only fires for unrecognised layouts (L6-22 notes the missing negative cache).",
    "lane": "L6"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/hook_status_detector.py",
+   "file": "src/overcode/hook_status_detector.py",
    "line": 487,
    "function": "_read_recent_events (window logic)",
    "why_bounded": "Tail-read window of max(200 KB, 128 KB) with doubling \u2014 bounded per call by the size of the last 50 events, not the whole file; it is the per-idle-agent-per-loop CADENCE (L6-07) that makes it costly, not the read itself.",
    "lane": "L6"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/hook_status_detector.py",
+   "file": "src/overcode/hook_status_detector.py",
    "line": 222,
    "function": "compute_status_detail / _build_activity / _find_sleep_duration",
    "why_bounded": "Pure functions over the already-parsed hook_state dict and small tails; O(pending_obligations).",
    "lane": "L6"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/status_detector_factory.py",
+   "file": "src/overcode/status_detector_factory.py",
    "line": 134,
    "function": "StatusDetectorDispatcher._pair_for / get_loaded_skills",
    "why_bounded": "Detector pairs cached per backend name (<=5 backends); get_loaded_skills iterates that small dict.",
    "lane": "L6"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/stats_reader.py",
+   "file": "src/overcode/stats_reader.py",
    "line": 300,
    "function": "stats_reader_for_session",
    "why_bounded": "Module-level _READERS cache keyed by backend name.",
    "lane": "L6"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/settings.py",
+   "file": "src/overcode/settings.py",
    "line": 464,
    "function": "get_user_config / config.load_config",
    "why_bounded": "get_user_config caches for the process lifetime; config.load_config has a 5 s TTL + mtime cache (config.py:20-74) used by get_relay_config/get_hostname/get_history_retention_config.",
    "lane": "L6"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/process_resources.py",
+   "file": "src/overcode/process_resources.py",
    "line": 28,
    "function": "snapshot_processes / build_children_index / aggregate_tree",
    "why_bounded": "One ps spawn per 5 s; O(total processes) parse; BFS depth capped at 6. The unbounded part of that sync is the per-session tmux lookups (L6-10).",
    "lane": "L6"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/daemon_logging.py",
+   "file": "src/overcode/daemon_logging.py",
    "line": 75,
    "function": "BaseDaemonLogger._maybe_rotate / _write_to_file",
    "why_bounded": "20 MB cap with single .1 backup => <=40 MB on disk; stdout goes to DEVNULL (pid_utils.spawn_daemon 216-218) so Rich console output is CPU only.",
    "lane": "L6"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/pid_utils.py",
+   "file": "src/overcode/pid_utils.py",
    "line": 203,
    "function": "spawn_daemon",
    "why_bounded": "stdout/stderr -> DEVNULL, reaper thread; no log file growth from console output.",
    "lane": "L6"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/status_history.py",
+   "file": "src/overcode/status_history.py",
    "line": 56,
    "function": "StatusHistoryFile (reader) \u2014 not used by the daemon loop",
    "why_bounded": "The daemon only appends (log_agent_status); the incremental reader is the TUI/web lane's concern.",
    "lane": "L6"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon_core.py",
+   "file": "src/overcode/monitor_daemon_core.py",
    "line": 200,
    "function": "should_sync_stats",
    "why_bounded": "Pure datetime comparison; O(1).",
    "lane": "L7"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/history_reader.py",
+   "file": "src/overcode/history_reader.py",
    "line": 675,
    "function": "_read_lines_reversed",
    "why_bounded": "Reads at most max_bytes=64 KB from the file tail regardless of file size.",
    "lane": "L7"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/history_reader.py",
+   "file": "src/overcode/history_reader.py",
    "line": 646,
    "function": "_is_duplicate_subagent",
    "why_bounded": "Name-prefix check then a single readline() of the first line; O(1) per file.",
    "lane": "L7"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/status_history.py",
+   "file": "src/overcode/status_history.py",
    "line": 367,
    "function": "_oldest_row_timestamp",
    "why_bounded": "csv.reader stops at the first parseable data row; does not scan the file.",
    "lane": "L7"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/status_history.py",
+   "file": "src/overcode/status_history.py",
    "line": 525,
    "function": "rotate_and_retain (the check itself)",
    "why_bounded": "Below the size/age trigger it is one stat + one first-row read + one glob per hour; the unbounded part is the rewrite (L7-16).",
    "lane": "L7"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/model_metadata.py",
+   "file": "src/overcode/model_metadata.py",
    "line": 442,
    "function": "local_cache_age_days",
    "why_bounded": "Single stat().",
    "lane": "L7"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/model_metadata.py",
+   "file": "src/overcode/model_metadata.py",
    "line": 363,
    "function": "active_catalog / _select_local_catalog / _load_bundled",
    "why_bounded": "5 s TTL (_ACTIVE_TTL_SECONDS) on re-stat; parse cached by (path,mtime) with only one vintage held; bundled snapshot lru_cache(maxsize=1).",
    "lane": "L7"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/model_metadata.py",
+   "file": "src/overcode/model_metadata.py",
    "line": 413,
    "function": "refresh_local_cache / fetch_models_dev",
    "why_bounded": "Opt-in, at most once per max_age_days, 15 s socket timeout, atomic tmp+replace, runs on a daemon thread (monitor_daemon.py:1196-1201) with 6 h failure backoff.",
    "lane": "L7"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/settings.py",
+   "file": "src/overcode/settings.py",
    "line": 464,
    "function": "get_user_config",
    "why_bounded": "Process-level cache; loads once.",
    "lane": "L7"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/settings.py",
+   "file": "src/overcode/settings.py",
    "line": 256,
    "function": "get_model_pricing / _get_list_pricing",
    "why_bounded": "Sorts a ~dozen-key pricing dict per call; snapshot_pricing goes through the 5 s-TTL catalog. O(1) effectively.",
    "lane": "L7"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/config.py",
+   "file": "src/overcode/config.py",
    "line": 45,
    "function": "load_config (behind get_relay_config / get_history_retention_config / get_model_metadata_config / get_hostname)",
    "why_bounded": "TTL + mtime cache (_CONFIG_CACHE_TTL); one stat per TTL window.",
    "lane": "L7"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/backends/opencode_stats.py",
+   "file": "src/overcode/backends/opencode_stats.py",
    "line": 565,
    "function": "session_ids_from_hook_state (and codex_stats.py:250, hermes_stats.py:293 equivalents)",
    "why_bounded": "Reads one small hook_state_<name>.json (bytes to a few KB) per session per call.",
    "lane": "L7"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/process_resources.py",
+   "file": "src/overcode/process_resources.py",
    "line": 71,
    "function": "descendant_pids / aggregate_tree / build_children_index",
    "why_bounded": "BFS with a seen-set and max_depth=6 over a precomputed index; O(subtree) per session, O(P) index build once per sync.",
    "lane": "L7"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/doctor.py",
+   "file": "src/overcode/doctor.py",
    "line": 149,
    "function": "get_descendant_pids / find_agent_process / _build_child_index",
    "why_bounded": "Same bounded BFS (max_depth 6, seen set); argv match is O(subtree).",
    "lane": "L7"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/process_resources.py",
+   "file": "src/overcode/process_resources.py",
    "line": 29,
    "function": "snapshot_processes",
    "why_bounded": "One ps spawn with a 5 s timeout; parse is O(process count) with cheap splits (K_PROC \u2248 1k-5k lines => \u2264 25 ms). Cost is the spawn, counted in L7-14.",
    "lane": "L7"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/sandbox_detect.py",
+   "file": "src/overcode/sandbox_detect.py",
    "line": 43,
    "function": "_parse_loopback_counts / detect_sandbox_states",
    "why_bounded": "Linear over lsof output (listeners of the given pids only); non-darwin returns immediately; one lsof spawn per call (counted in L7-15).",
    "lane": "L7"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/bundled_skills.py",
+   "file": "src/overcode/bundled_skills.py",
    "line": 257,
    "function": "get_available_skills",
    "why_bounded": "Two directory listings with one exists() per entry; O(skills); write only on change (L7-13).",
    "lane": "L7"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 1514,
    "function": "_cleanup_stale",
    "why_bounded": "Set arithmetic over N_AGENTS keys; also bounds previous_states/operation_start_times so they do not grow with U_DAEMON.",
    "lane": "L7"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 985,
    "function": "_enforce_oversight_timeouts",
    "why_bounded": "Pure per-session check; RMW only when a deadline actually fires.",
    "lane": "L7"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 936,
    "function": "_auto_archive_done_agents",
    "why_bounded": "Every 120 s, pure should_auto_archive per session; spawn + RMW only per archived agent.",
    "lane": "L7"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 961,
    "function": "_count_untracked_windows",
    "why_bounded": "Every 120 s; one list-sessions + one list-windows over the overcode session only (not K_TMUX-wide).",
    "lane": "L7"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/monitor_daemon.py",
+   "file": "src/overcode/monitor_daemon.py",
    "line": 1040,
    "function": "_maybe_push_to_relay (disabled path)",
    "why_bounded": "With relay unconfigured (default) it sets one string and returns each loop.",
    "lane": "L7"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/usage_monitor.py",
+   "file": "src/overcode/usage_monitor.py",
    "line": 49,
    "function": "UsageMonitor.fetch / _get_access_token / _fetch_usage",
    "why_bounded": "300 s throttle recorded before the fetch; 5 s keychain timeout, 10 s HTTP timeout; worker thread; snapshot is a single small object.",
    "lane": "L7"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/backends/opencode_stats.py",
+   "file": "src/overcode/backends/opencode_stats.py",
    "line": 327,
    "function": "_scan_sql / _scan_messages / _cached_records (and opencode2_stats.py:221/284)",
    "why_bounded": "Post-c6980b8: one index-backed probe per owned id with LIMIT 500 (_MESSAGE_SCAN_LIMIT), narrow columns only, bodies fetched once per (id,time_updated) with a 50,000-entry cap that drops the oldest half.",
    "lane": "L7"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/backends/opencode2_stats.py",
+   "file": "src/overcode/backends/opencode2_stats.py",
    "line": 417,
    "function": "Opencode2StatsReader._rows_for",
    "why_bounded": "Owned-id path is a PK IN lookup; directory fallback adopts only a unique candidate.",
    "lane": "L7"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/backends/grok_stats.py",
+   "file": "src/overcode/backends/grok_stats.py",
    "line": 361,
    "function": "GrokStatsReader.get_current_session_id / discover_session_ids",
    "why_bounded": "Answer comes from the session object's owned ids; no disk access.",
    "lane": "L7"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/backends/codex_stats.py",
+   "file": "src/overcode/backends/codex_stats.py",
    "line": 86,
    "function": "_day_dirs",
    "why_bounded": "Always exactly 2*_DAY_SPAN+1 = 3 candidate directories.",
    "lane": "L7"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/claude_pid.py",
+   "file": "src/overcode/claude_pid.py",
    "line": 14,
    "function": "is_session_id_owned_by_others",
    "why_bounded": "O(N_AGENTS) list scan per call; only becomes a problem when called per history entry (counted in L7-03).",
    "lane": "L7"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/stats_reader.py",
+   "file": "src/overcode/stats_reader.py",
    "line": 193,
    "function": "ClaudeStatsReader.get_container_stats",
    "why_bounded": "Only for wrapper (container) sessions: 1 + len(owned ids) docker exec calls with 5/10 s timeouts per 60 s; `cat` of the container transcript is O(T_TRANSCRIPT) per 60 s with NO cache \u2014 same shape as L7-05 but limited to container agents, so listed here as bounded-by-population rather than as a separate site.",
    "lane": "L7"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/stats_reader.py",
+   "file": "src/overcode/stats_reader.py",
    "line": 288,
    "function": "stats_reader_for_session",
    "why_bounded": "Dict lookup into a per-process _READERS registry.",
    "lane": "L7"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/implementations.py",
+   "file": "src/overcode/implementations.py",
    "line": 55,
    "function": "RealTmux._get_session (within one instance)",
    "why_bounded": "30 s TTL cache per instance; one list-sessions per instance per 30 s. (The instances themselves are recreated per sync \u2014 see L7-14/15/19.)",
@@ -18046,161 +18046,161 @@
    "lane": "L11"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/daemon_logging.py",
+   "file": "src/overcode/daemon_logging.py",
    "line": 34,
    "function": "tail_file_lines",
    "why_bounded": "reads at most max_bytes=256 KB from the end regardless of file size (:50-53), keeps last max_lines=100",
    "lane": "L12"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/daemon_logging.py",
+   "file": "src/overcode/daemon_logging.py",
    "line": 75,
    "function": "BaseDaemonLogger._maybe_rotate / _write_to_file",
    "why_bounded": "stat + open/append/close per log call; renames to a single .1 at MAX_LOG_BYTES=20 MB (:31, :83) so disk is capped at 40 MB. Rate ~= R_HOOKS: monitor_daemon._log_hook_event emits one line per hook phase change => at 5 events/s ~52 MB/day => rotation every ~9 h, ~5 stat+open per second (<0.2% core incl. Rich console.print). Local: monitor_daemon.log 5.1 MB in 2 days for 3 agents",
    "lane": "L12"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_widgets/tui_log_panel.py",
+   "file": "src/overcode/tui_widgets/tui_log_panel.py",
    "line": 70,
    "function": "TuiLogPanel._fetch_logs_async",
    "why_bounded": "1 s timer only while visible (:65); first read via tail_file_lines (256 KB cap), then incremental read from saved offset; re-tails on shrink (:82); keeps last 100 lines",
    "lane": "L12"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_widgets/daemon_panel.py",
+   "file": "src/overcode/tui_widgets/daemon_panel.py",
    "line": 50,
    "function": "DaemonPanel._fetch_logs_async",
    "why_bounded": "same pattern as TuiLogPanel: visible-only 1 s timer, 256 KB tail then incremental offset reads, re-tail on rotation shrink (:62-72); plus one get_monitor_daemon_state read (other lane)",
    "lane": "L12"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 4237,
    "function": "_record_heartbeat / _mark_event / _flush_heartbeat (event_loop_timing.csv)",
    "why_bounded": "0.1 s timer appends a 3-tuple to an in-memory list; flushed every 5 s in one open/append/close (:4254-4273); cap_diagnostics_csv (settings.py:651) stat each flush and truncates to the last 10% once > 100 MB (measured 16 rows/s => 54 MB/day => a 10 MB read+rewrite every ~1.8 days). Bounded on disk and in memory; costs a permanent 10 Hz event-loop wake (negligible CPU). Local file 45 MB / 1.17M rows",
    "lane": "L12"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 4284,
    "function": "_flush_status_changes (status_changes.csv)",
    "why_bounded": "opt-in (prefs.status_change_logging, default False); buffered, flushed every 5 s, same 100 MB cap via cap_diagnostics_csv (:4299-4302)",
    "lane": "L12"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/settings.py",
+   "file": "src/overcode/settings.py",
    "line": 651,
    "function": "cap_diagnostics_csv",
    "why_bounded": "stat only unless size > max_mb; then reads only the last 10% and rewrites via temp + os.replace",
    "lane": "L12"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/status_history.py",
+   "file": "src/overcode/status_history.py",
    "line": 367,
    "function": "_oldest_row_timestamp",
    "why_bounded": "reads only until the first parseable data row (O(1) rows) on the hourly rotation check",
    "lane": "L12"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/status_history.py",
+   "file": "src/overcode/status_history.py",
    "line": 145,
    "function": "StatusHistoryFile._seek_to_cutoff",
    "why_bounded": "binary search over byte offsets, O(log file_size) seeks + one readline per probe; makes the windowed read independent of total file size (W_WALLCLOCK)",
    "lane": "L12"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/status_history.py",
+   "file": "src/overcode/status_history.py",
    "line": 128,
    "function": "StatusHistoryFile._incremental_read (parse portion)",
    "why_bounded": "parses only bytes appended since _read_offset (O(new rows), ~25 rows/s at 50 agents); the list-rebuild part is reported as L12-06",
    "lane": "L12"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/status_history.py",
+   "file": "src/overcode/status_history.py",
    "line": 226,
    "function": "_get_or_create_reader (_readers dict)",
    "why_bounded": "one StatusHistoryFile per distinct path; only 1-2 paths per process (per-session history, legacy PATHS.agent_history)",
    "lane": "L12"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/status_history.py",
+   "file": "src/overcode/status_history.py",
    "line": 257,
    "function": "get_agent_timeline",
    "why_bounded": "thin wrapper over read_agent_status_history with agent filter; no callers in src/ besides tests",
    "lane": "L12"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/status_history.py",
+   "file": "src/overcode/status_history.py",
    "line": 604,
    "function": "disk_usage_findings",
    "why_bounded": "doctor-only; one stat per archive (L12-03 governs archive count)",
    "lane": "L12"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/status_history.py",
+   "file": "src/overcode/status_history.py",
    "line": 384,
    "function": "rotate_status_history (memory)",
    "why_bounded": "memory is O(1): rows are streamed row-by-row to gzip/temp files, never materialised (the CPU/disk cost per rotation and its hourly cadence are L12-02)",
    "lane": "L12"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/presence_logger.py",
+   "file": "src/overcode/presence_logger.py",
    "line": 262,
    "function": "PresenceLogger._run (writer)",
    "why_bounded": "one ~40 B row per 60 s per daemon, persistent append handle, flush per row; 58 KB/day per daemon (M_MULTI multiplies, see L12-10). Reader cost is L12-09",
    "lane": "L12"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/presence_logger.py",
+   "file": "src/overcode/presence_logger.py",
    "line": 231,
    "function": "PresenceLogger._is_tui_active / PresenceComponent._is_tui_active (monitor_daemon.py:183)",
    "why_bounded": "reads a 26-byte tui_heartbeat file once per 60 s sample (and once per daemon loop for presence state); write_tui_heartbeat (settings.py:718) overwrites the same tiny file",
    "lane": "L12"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/settings.py",
+   "file": "src/overcode/settings.py",
    "line": 842,
    "function": "TUIPreferences.save / load (tui_preferences.json)",
    "why_bounded": "whole-file json.dump on user actions and stall transitions (23 _save_prefs call sites) and one load at start; visited_stalled_agents (set of session ids, :767) is only discarded on re-stall so it grows with N_SESSIONS_TOTAL, but at ~40 B/id 2,000 sessions is ~80 KB (locally 7.9 KB) - small",
    "lane": "L12"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/supervisor_daemon.py",
+   "file": "src/overcode/supervisor_daemon.py",
    "line": 169,
    "function": "count_interventions_from_log",
    "why_bounded": "full linear read of supervisor.log per update_intervention_counts call (supervisor_daemon.py:841, supervisor loop) but the file is rotated at 20 MB by SupervisorDaemonLogger/BaseDaemonLogger so each read is <= 20 MB; supervisor daemon is optional and outside the two core processes",
    "lane": "L12"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/daemon_logging.py",
+   "file": "src/overcode/daemon_logging.py",
    "line": 159,
    "function": "SupervisorDaemonLogger.daemon_claude_output (_seen_daemon_claude_lines)",
    "why_bounded": "dedupe set reset to the current pane lines once it exceeds 500 entries (:172-174)",
    "lane": "L12"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/logging_config.py",
+   "file": "src/overcode/logging_config.py",
    "line": 33,
    "function": "setup_logging / setup_daemon_logging (~/.overcode/logs/daemon.log)",
    "why_bounded": "plain logging.FileHandler with no rotation, but no production caller was found for setup_daemon_logging/setup_logging in src/ (monitor daemon uses BaseDaemonLogger); would be unbounded if wired up",
    "lane": "L12"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/hook_handler.py",
+   "file": "src/overcode/hook_handler.py",
    "line": 358,
    "function": "append_hook_event (the append itself)",
    "why_bounded": "single O_APPEND write of one JSON line per hook event; the size check + rotation after it is L12-12",
    "lane": "L12"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/web_api.py",
+   "file": "src/overcode/web_api.py",
    "line": 384,
    "function": "get_timeline_data (slotted timeline endpoint)",
    "why_bounded": "reads the 3h window through the shared reader then reduces to `slots` per agent before serialising, so the response is O(N_AGENTS * slots); the read itself has the L12-04/05 cache characteristics in the web process",
    "lane": "L12"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_widgets/status_timeline.py",
+   "file": "src/overcode/tui_widgets/status_timeline.py",
    "line": 85,
    "function": "StatusTimeline.fetch_history_data (worker-side grouping)",
    "why_bounded": "single O(rows in window) pass building per-agent lists off the main thread every 30 s (~50 ms at 50 agents/3h); the main-thread render cost is L12-08",
@@ -18424,203 +18424,203 @@
    "lane": "L13"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 1362,
    "function": "_fetch_statuses_async capture selection (select_capture_sessions)",
    "why_bounded": "Verified tui_logic.py:923-943: focused + daemon-unknown + 1-in-4 rotation ('i % every == slot', every=4), so tmux captures per 250 ms tick are ~1 + N/4 when daemon state is fresh (<5 s, tui.py:1388-1391); the _status_update_in_progress flag (1335-1345, finally at 1525) prevents overlapping fast-path workers.",
    "lane": "L14"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 1527,
    "function": "_update_stats_async",
    "why_bounded": "_stats_update_in_progress guard (1538-1540, finally 1626); git scans deduped per directory and run every Nth sweep (should_scan_git tui_logic.py:966); single shared HistoryFile per sweep (1556). Transcript parsing cost itself belongs to the stats-reader lane.",
    "lane": "L14"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 1449,
    "function": "_pane_content_cache pruning",
    "why_bounded": "tui.py:1452-1453 deletes cache entries for sessions no longer displayed every tick, so the cache holds at most N displayed strings (each <=capture_lines lines).",
    "lane": "L14"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 1885,
    "function": "_gc_terminated_sessions / _terminated_sessions",
    "why_bounded": "Terminated-session cache entries expire after _TERMINATED_GC_SECONDS=600 (393, 1885-1896), GC runs from _apply_stats_results every 5 s.",
    "lane": "L14"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 2321,
    "function": "_bell_dismiss_timers",
    "why_bounded": "One set_timer(5 s) per stalled focused agent; popped on fire (2308), on visit (2290), and when the bell clears (1830); at most N live timers.",
    "lane": "L14"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 318,
    "function": "_previous_statuses / _stall_start_times / _non_stall_since / _notified_stalls",
    "why_bounded": "Keyed by session id of displayed widgets; _stall_start_times/_non_stall_since are popped on transitions (1783, 1798, 1800); _previous_statuses/_notified_stalls are never pruned for vanished sessions but hold one short string per id => O(sessions seen during U_TUI) bytes (~100 B each; a few hundred KB after thousands of launches). Negligible.",
    "lane": "L14"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 583,
    "function": "Textual timer count",
    "why_bounded": "14 app set_interval timers (583-623) + 2 panel timers + Header clock (textual _header.py:92, refreshes only the clock widget at 1 Hz) + the screen update timer (screen.py:350, paused when idle) + <=N bell timers. ~30 asyncio wakeups/s baseline, constant.",
    "lane": "L14"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/.venv/lib/python3.12/site-packages/textual/_compositor.py",
+   "file": ".venv/lib/python3.12/site-packages/textual/_compositor.py",
    "line": 1045,
    "function": "Compositor._get_renders / visible_widgets (off-screen rows)",
    "why_bounded": "Only widgets whose clip intersects the screen are rendered (_compositor.py:496-523 visible_widgets, 1045-1057 crop_overlaps); Compositor.__contains__ (794-806) uses the widgets set so refreshing scrolled-out rows does not force a full_map re-arrange. Off-screen refresh costs only the 3-message chain.",
    "lane": "L14"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/.venv/lib/python3.12/site-packages/textual/screen.py",
+   "file": ".venv/lib/python3.12/site-packages/textual/screen.py",
    "line": 350,
    "function": "Screen._update_timer coalescing",
    "why_bounded": "All refresh/layout requests are coalesced by the screen update timer at UPDATE_PERIOD = 1/MAX_FPS (60 fps default, constants.py:143); a burst of N refresh() calls yields at most one compositor pass per 16 ms.",
    "lane": "L14"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/.venv/lib/python3.12/site-packages/textual/dom.py",
+   "file": ".venv/lib/python3.12/site-packages/textual/dom.py",
    "line": 1487,
    "function": "DOMNode.query_one('#id')",
    "why_bounded": "Cached per (nodes._updates, selector, type) with breadth-first id search (dom.py:1487-1492); the ~6 query_one calls per tick in _should_recover_focus/_update_preview/_apply_* are O(1) after the first hit.",
    "lane": "L14"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/.venv/lib/python3.12/site-packages/textual/dom.py",
+   "file": ".venv/lib/python3.12/site-packages/textual/dom.py",
    "line": 1797,
    "function": "DOMNode.add_class / remove_class",
    "why_bounded": "Both compare old vs new class sets and return without _update_styles when unchanged (1797-1799, 1816-1818), so the per-widget add_class/remove_class loops in on_session_summary_session_selected (tui.py:2323-2330) and update_session_widgets (2171-2174) restyle only widgets whose classes actually changed.",
    "lane": "L14"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 1300,
    "function": "watch_focused_session_index / reactive attributes",
    "why_bounded": "All App reactives (258-275) except focused_session_index/focused_job_index use Textual's default compare (no watcher fires when the value is unchanged); focused_session_index is always_update=True but its watcher is guarded by _suppress_focus_watcher in the programmatic paths (1167-1180, 2271-2280) and does O(1) work plus one preview update. No watch_sessions/watch_jobs methods exist.",
    "lane": "L14"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_widgets/session_summary.py",
+   "file": "src/overcode/tui_widgets/session_summary.py",
    "line": 336,
    "function": "SessionSummary.watch_summary_detail / watch_summary_content_mode",
    "why_bounded": "Only fire on user-driven level/mode changes; each does a single refresh().",
    "lane": "L14"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 2864,
    "function": "watch_preview_visible / watch_tui_mode",
    "why_bounded": "User-toggled; a handful of class changes + one _update_preview; no periodic trigger.",
    "lane": "L14"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 4084,
    "function": "on_key",
    "why_bounded": "Per keypress: signal_activity file touch, heartbeat write throttled to 5 s (4090-4092), _should_recover_focus (cached query_ones + one .modal.visible walk), two cached query_ones. O(DOM) per key at most.",
    "lane": "L14"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 2744,
    "function": "_refresh_jobs / _poll_focused_job_pane",
    "why_bounded": "_poll_focused_job_pane returns immediately unless tui_mode == 'jobs' (2810); in jobs mode it captures one pane per second. _refresh_jobs reads one small JSON per 5 s.",
    "lane": "L14"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 1669,
    "function": "_poll_focused_sister_async",
    "why_bounded": "3 s urlopen timeout (sister_poller.py:99) vs 1.5 s interval => at most 2 concurrent threads; returns early when the focused agent is local (1660-1663).",
    "lane": "L14"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 649,
    "function": "UsageMonitor.fetch inside _fetch_daemon_status_async",
    "why_bounded": "Internally throttled to _min_interval (5 min) (usage_monitor.py:50-62) and skipped when no agent is on a subscription backend (tui.py:647-648, 685-697).",
    "lane": "L14"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 4284,
    "function": "_flush_status_changes / _log_status_change",
    "why_bounded": "Opt-in (prefs.status_change_logging); buffer flushed every 5 s; CSV capped by cap_diagnostics_csv.",
    "lane": "L14"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 2115,
    "function": "update_session_widgets mount/remove churn",
    "why_bounded": "Widgets are diffed by session id (compute_session_widget_diff tui_logic.py:825-843) and only added/removed on membership changes; steady state does no mount/remove; empty-state Static handled once.",
    "lane": "L14"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 2405,
    "function": "_reorder_session_widgets order check",
    "why_bounded": "Skips all move_child calls when container order already matches (2405-2415), so the per-10 s reorder is free in alphabetical/tree sort modes with a stable fleet.",
    "lane": "L14"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_widgets/status_timeline.py",
+   "file": "src/overcode/tui_widgets/status_timeline.py",
    "line": 57,
    "function": "StatusTimeline.timeline_width / label_width",
    "why_bounded": "Computed once per render (one shutil.get_terminal_size + one max over N names); width clamped to [20, 200].",
    "lane": "L14"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_widgets/preview_pane.py",
+   "file": "src/overcode/tui_widgets/preview_pane.py",
    "line": 140,
    "function": "PreviewPane mouse scroll handlers / _check_at_bottom",
    "why_bounded": "Event-driven; call_after_refresh of an O(1) check.",
    "lane": "L14"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 1003,
    "function": "_recompute_cell_column_widths dirty gate",
    "why_bounded": "Returns immediately unless _column_widths_dirty (1003-1004); the 4 Hz path (1863) does not set dirty, so the O(N x 49) recompute runs only on the 5 s/10 s paths and on width changes.",
    "lane": "L14"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 1929,
    "function": "_update_summaries_async gating",
    "why_bounded": "Returns immediately unless the summarizer is enabled (1936); idle timeout and cost cap disable it (1938-1969).",
    "lane": "L14"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 4308,
    "function": "on_unmount",
    "why_bounded": "One-shot cleanup: SSH proxy kill, summarizer stop, final flushes.",
    "lane": "L14"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_widgets/job_summary.py",
+   "file": "src/overcode/tui_widgets/job_summary.py",
    "line": 37,
    "function": "JobSummary.render",
    "why_bounded": "Pure O(1) string formatting; widgets hidden with the jobs container are not rendered by the compositor.",
    "lane": "L14"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui_widgets/daemon_status_bar.py",
+   "file": "src/overcode/tui_widgets/daemon_status_bar.py",
    "line": 187,
    "function": "DaemonStatusBar.render",
    "why_bounded": "No I/O (all inputs cached by fetch_volatile_state); O(N_AGENTS + S_SISTERS) sums; one widget at 1 Hz (~0.2 ms/s).",
    "lane": "L14"
   },
   {
-   "file": "/Users/mike/Code/overcode-main/src/overcode/tui.py",
+   "file": "src/overcode/tui.py",
    "line": 1206,
    "function": "_get_cached_sessions",
    "why_bounded": "TTL cache (_sessions_cache_ttl) \u2014 but note it is NOT used by the 4 Hz fast path (see L14-07).",
@@ -20367,7 +20367,7 @@
    "ref": "src/overcode/hook_handler.py:333-389 (hook event log, added for #448; no tracking issue)",
    "date": "2026-08-20",
    "title": "hook_events_<name>.jsonl rotation keeps 200 LINES but triggers on 100 KB: once lines average >512 B every hook event readlines() and rewrites the whole file",
-   "problem": "append_hook_event writes the full tool_input per event (hook_handler.py:378-379, no truncation) then, if size > _EVENT_LOG_ROTATE_BYTES=100 KB (388-389), _rotate_event_log (337-352) reads ALL lines and rewrites the last 200. Edit/Write/MultiEdit inputs are KBs each, so 200 lines stay well over 100 KB and the rotation fires on EVERY subsequent event. Measured locally (read-only): hook_events_bobbit.jsonl = 1,426,096 B in exactly 200 lines (max line 9,012 B); miketap 367 KB / 200 lines with a 42,322 B line.",
+   "problem": "append_hook_event writes the full tool_input per event (hook_handler.py:378-379, no truncation) then, if size > _EVENT_LOG_ROTATE_BYTES=100 KB (388-389), _rotate_event_log (337-352) reads ALL lines and rewrites the last 200. Edit/Write/MultiEdit inputs are KBs each, so 200 lines stay well over 100 KB and the rotation fires on EVERY subsequent event. Measured locally (read-only): hook_events_bobbit.jsonl = 1,426,096 B in exactly 200 lines (max line 9,012 B); another agent's log 367 KB / 200 lines with a 42,322 B line.",
    "fix": "None.",
    "files": [
     "src/overcode/hook_handler.py",
@@ -21386,7 +21386,7 @@
  "coverage": [
   {
    "lane": "L0",
-   "notes": "LIVE PROCESSES (2026-09-22 18:33-18:50 BST, macOS 26.5.1, Apple Silicon): TUI PID 71557 '/Users/mike/Code/overcode-main/.venv/bin/python .venv/bin/overcode monitor --session agents --sync-target oc-view-agents --restart', started Mon 21 Sep 23:15:04 (elapsed 19h17m at first sample), cumulative CPU 285:44 -> 288:55 min (24.6% of one core averaged over its life), top -l 4 -s 5: 20.1 / 22.6 / 21.6 %CPU, RSS 157 MB (top MEM 97 MB, peak footprint 124 MB), 25 threads, 39 fds. Daemon PID 71567 'python -m overcode.monitor_daemon --session agents' (child of the TUI), started 23:15:05, CPU 14:24 -> 14:34 min (1.2% of a core lifetime), top: 1.1 / 1.0 / 1.2 %CPU, RSS 98 MB, 3 threads, 34 fds, loop_count 26,155, current_interval 2. No supervisor_daemon, web server, or other overcode TUIs/daemons running (M_MULTI=1); other overcode session dirs (hearty, test*, --demo, MagicMock) are stale from Jan-Feb 2026. Native samples: sample_71557.txt (7,827 ticks/10 s, 1,716 active = 21.9% of a core) and sample_71567.txt (8,005 ticks, 109 active = 1.4%) in the scratchpad. TUI hot leaf symbols: __psynch_cvwait 163k (idle pool threads), kevent 7,512 (idle main loop), scanstring_unicode 290, _PyEval_EvalFrameDefault 198, memmove 89, _textiowrapper_readline 87, __fork 63, read 60, scan_once_unicode 56, PyUnicode_DecodeUTF8Stateful 45, PyDict_SetItem/SetDefault 69, gc_collect 22 leaf, _sre 33 inclusive, datetime_astimezone 29. Unique-ancestor inclusive: scan_once_unicode 665, scanstring 462, _textiowrapper_readline 348, textiowrapper_read_chunk 203, _io_open 113, subprocess_fork_exec 69, os_read 58, os_stat 41, gc 22. Main thread only 215 active samples (2.7% of a core: Textual rendering/timers at 3 agents); the rest is in @work threads. Daemon sample: time_sleep dominates; active work is subprocess fork (35), poll waiting on tmux (223), tiny JSON (15). ATTRIBUTION METHOD: py-spy is not usable without root on macOS, so I attributed native symbols to Python sites by timing the same reader functions in-process on the live files (scripts time_readers.py, time_stats.py, time_window.py, time_spin.py, growth.py, spawns.py, analyze2.py in the scratchpad; all read-only). Decomposition of the TUI's ~22%: L0-01 burn-rate window parse \u224813.4% (134 ms/s measured; matches the 59% JSON+readline share of active samples), main-thread Textual \u22482.7%, 4 Hz fast path incl. thread churn and tmux spawns \u22482-3%, presence CSV scan \u22480.7%, 5 s stats tick \u22480.4%, GC/misc remainder. The 'known suspect' that sessions.json/daemon-state JSON parsing at 4 Hz is the json hot symbol is NOT supported at current sizes (0.3 ms per tick = 0.12%); the scanstring load comes from transcript parsing driven by the 1 Hz burn-rate path (baseline_minutes=75 in live prefs) plus the 5 s stats path. VERSION: editable install of /Users/mike/Code/overcode-main/src (overcode 0.5.4, git describe 0.5.4-beta, HEAD 93d8f80 'Release notes 0.5.4'), Python 3.12.9, textual 7.5.0. The TUI started at 23:15:04, 59 s after commit a96ff0f (23:14:05) and 7 min after c6980b8, so the running code includes both; whether the currently uncommitted edits (hook_status_detector.py, backends/opencode.py, opencode plugin) were on disk at 23:15 is unknown. K_TMUX: tmux list-windows -a = 12 windows, 13 panes, 4 sessions (agents and oc-view-agents are a grouped pair with 5 windows: zsh, oc-empty, apphost-d636, overcode-main-c4ce, misc-c442 at 52x364; plus ocshow, overcode). N_AGENTS live = 3 real agents (+hearty1 entry in sessions.json for a different tmux session). FILE SIZES (~/.overcode): sessions/sessions.json 22.2 KB (4 entries, ~5.5 KB each; rewritten ~84x/min by the daemon); sessions/archive.json 1.10 MB (320 entries); sessions/sessions.json.bak 58 KB (Mar 2026); presence_log.csv 11.65 MB / 292k rows (+2 rows/min); agent_status_history.csv (top-level, legacy) 10.95 MB from Jan 2026; sessions/agents/: agent_status_history.csv 22.1 MB (+17.3 MB/day, 88 rows/min), 11 .csv.gz archives (175 MB one from 28 Aug before rotation existed, others 0.9-2.4 MB), monitor_daemon.log 5.17 MB (+4.5 MB/day, 27 lines/min), monitor_daemon.log.1 20.97 MB, monitor_daemon_state.json 9.1 KB (rewritten 28x/min), tui_preferences.json 10.8 KB, tui.log 60 KB (idle since May), diagnostics/event_loop_timing.csv 45.3 MB (+~28 MB/day, cap 100 MB), diagnostics/status_changes.csv 94 KB, 61 hook_events_*.jsonl totalling 6.8 MB (largest legacy hook_events_bobbit.jsonl 1.43 MB; live hook_events_overcode-main.jsonl 623 KB / 200 lines / max line 62.5 KB, hook_events_misc 209 KB, hook_events_apphost 100 KB), 181 hook_state_*.json (~0.1-1.2 KB each), ~90 report_*.json stubs. ~/.claude: history.jsonl 3.44 MB / 8,500 lines; projects 134 MB, 337 session JSONLs, 756 files, 104 dirs; largest transcript 8.9 MB; this audit's own session (agent overcode-main) has 169 subagent transcripts (31.3 MB) under 544249b6.../subagents/workflows/. READ FULLY: tui.py timer setup 570-627, update_focused_status/_fetch_statuses_async 1349-1470, _update_stats_async 1528-1622, update_daemon_status 629-676, update_timeline 729-757, _record/_flush heartbeat 4237-4300, _periodic_agent_resize 807-870, _refresh_jobs 2745-2760; tui_widgets daemon_panel/tui_log_panel refresh, daemon_status_bar.fetch_volatile_state, status_timeline.fetch_history_data; tui_logic.compute_window_burn; history_reader get_session_stats 1060-1215, read_session_file_stats 923-993, _parse_session_lines, HistoryFile 483-540, get_session_window_token_usage/read_window_token_usage 1228-1330, _is_duplicate_subagent; stats_reader 118-290; session_manager _load_state/_save_state/_locked_state/_load_archive; hook_status_detector 480-580 and 600-700; hook_handler 330-395; monitor_daemon _interruptible_sleep, _maybe_rotate_history, track_session_stats/_update_state_time, history write site 1440-1475; status_history reader signatures; presence_logger.read_presence_history; daemon_logging rotation; config history_retention; settings cap_diagnostics_csv; textual worker cancel semantics. SKIMMED: monitor_daemon sync intervals (1229-1320), launcher.list_sessions (not read), sister_poller, usage_monitor. NOT ASSESSED: Textual render/layout cost vs N_AGENTS x V_TERM (main thread 2.7% at 3 agents only), git diff cost vs repo size, sister payload sizes, hook-handler entrypoint latency per event, opencode/codex/grok/hermes stores (none live on this machine; sibling lane left synth_opencode.db 473 MB and synth_*.jsonl in the scratchpad), web server and supervisor daemon (not running), 7-day memory growth. Two non-perf observations recorded but not verified at runtime: tui._refresh_jobs calls call_from_thread from the main thread inside a bare except (tui.py:2749-2752), and the hook_events 'missing' result earlier in my run was my naming error (files are keyed by agent name, not window name). Scratchpad already contained a sibling lane's bench_*.py / sessions_*.json / daemon_state_*.json synthetic inputs, which I did not use except to note sessions_200.json = 1.1 MB and sessions_2000.json = 11 MB as size references. No files under ~/.overcode, ~/.claude, or the repo were modified."
+   "notes": "LIVE PROCESSES (2026-09-22 18:33-18:50 BST, macOS 26.5.1, Apple Silicon): TUI PID 71557 '.venv/bin/python .venv/bin/overcode monitor --session agents --sync-target oc-view-agents --restart', started Mon 21 Sep 23:15:04 (elapsed 19h17m at first sample), cumulative CPU 285:44 -> 288:55 min (24.6% of one core averaged over its life), top -l 4 -s 5: 20.1 / 22.6 / 21.6 %CPU, RSS 157 MB (top MEM 97 MB, peak footprint 124 MB), 25 threads, 39 fds. Daemon PID 71567 'python -m overcode.monitor_daemon --session agents' (child of the TUI), started 23:15:05, CPU 14:24 -> 14:34 min (1.2% of a core lifetime), top: 1.1 / 1.0 / 1.2 %CPU, RSS 98 MB, 3 threads, 34 fds, loop_count 26,155, current_interval 2. No supervisor_daemon, web server, or other overcode TUIs/daemons running (M_MULTI=1); other overcode session dirs (hearty, test*, --demo, MagicMock) are stale from Jan-Feb 2026. Native samples: sample_71557.txt (7,827 ticks/10 s, 1,716 active = 21.9% of a core) and sample_71567.txt (8,005 ticks, 109 active = 1.4%) in the scratchpad. TUI hot leaf symbols: __psynch_cvwait 163k (idle pool threads), kevent 7,512 (idle main loop), scanstring_unicode 290, _PyEval_EvalFrameDefault 198, memmove 89, _textiowrapper_readline 87, __fork 63, read 60, scan_once_unicode 56, PyUnicode_DecodeUTF8Stateful 45, PyDict_SetItem/SetDefault 69, gc_collect 22 leaf, _sre 33 inclusive, datetime_astimezone 29. Unique-ancestor inclusive: scan_once_unicode 665, scanstring 462, _textiowrapper_readline 348, textiowrapper_read_chunk 203, _io_open 113, subprocess_fork_exec 69, os_read 58, os_stat 41, gc 22. Main thread only 215 active samples (2.7% of a core: Textual rendering/timers at 3 agents); the rest is in @work threads. Daemon sample: time_sleep dominates; active work is subprocess fork (35), poll waiting on tmux (223), tiny JSON (15). ATTRIBUTION METHOD: py-spy is not usable without root on macOS, so I attributed native symbols to Python sites by timing the same reader functions in-process on the live files (scripts time_readers.py, time_stats.py, time_window.py, time_spin.py, growth.py, spawns.py, analyze2.py in the scratchpad; all read-only). Decomposition of the TUI's ~22%: L0-01 burn-rate window parse \u224813.4% (134 ms/s measured; matches the 59% JSON+readline share of active samples), main-thread Textual \u22482.7%, 4 Hz fast path incl. thread churn and tmux spawns \u22482-3%, presence CSV scan \u22480.7%, 5 s stats tick \u22480.4%, GC/misc remainder. The 'known suspect' that sessions.json/daemon-state JSON parsing at 4 Hz is the json hot symbol is NOT supported at current sizes (0.3 ms per tick = 0.12%); the scanstring load comes from transcript parsing driven by the 1 Hz burn-rate path (baseline_minutes=75 in live prefs) plus the 5 s stats path. VERSION: editable install of src (overcode 0.5.4, git describe 0.5.4-beta, HEAD 93d8f80 'Release notes 0.5.4'), Python 3.12.9, textual 7.5.0. The TUI started at 23:15:04, 59 s after commit a96ff0f (23:14:05) and 7 min after c6980b8, so the running code includes both; whether the currently uncommitted edits (hook_status_detector.py, backends/opencode.py, opencode plugin) were on disk at 23:15 is unknown. K_TMUX: tmux list-windows -a = 12 windows, 13 panes, 4 sessions (agents and oc-view-agents are a grouped pair with 5 windows: zsh, oc-empty, apphost-d636, overcode-main-c4ce, misc-c442 at 52x364; plus ocshow, overcode). N_AGENTS live = 3 real agents (+hearty1 entry in sessions.json for a different tmux session). FILE SIZES (~/.overcode): sessions/sessions.json 22.2 KB (4 entries, ~5.5 KB each; rewritten ~84x/min by the daemon); sessions/archive.json 1.10 MB (320 entries); sessions/sessions.json.bak 58 KB (Mar 2026); presence_log.csv 11.65 MB / 292k rows (+2 rows/min); agent_status_history.csv (top-level, legacy) 10.95 MB from Jan 2026; sessions/agents/: agent_status_history.csv 22.1 MB (+17.3 MB/day, 88 rows/min), 11 .csv.gz archives (175 MB one from 28 Aug before rotation existed, others 0.9-2.4 MB), monitor_daemon.log 5.17 MB (+4.5 MB/day, 27 lines/min), monitor_daemon.log.1 20.97 MB, monitor_daemon_state.json 9.1 KB (rewritten 28x/min), tui_preferences.json 10.8 KB, tui.log 60 KB (idle since May), diagnostics/event_loop_timing.csv 45.3 MB (+~28 MB/day, cap 100 MB), diagnostics/status_changes.csv 94 KB, 61 hook_events_*.jsonl totalling 6.8 MB (largest legacy hook_events_bobbit.jsonl 1.43 MB; live hook_events_overcode-main.jsonl 623 KB / 200 lines / max line 62.5 KB, hook_events_misc 209 KB, hook_events_apphost 100 KB), 181 hook_state_*.json (~0.1-1.2 KB each), ~90 report_*.json stubs. ~/.claude: history.jsonl 3.44 MB / 8,500 lines; projects 134 MB, 337 session JSONLs, 756 files, 104 dirs; largest transcript 8.9 MB; this audit's own session (agent overcode-main) has 169 subagent transcripts (31.3 MB) under 544249b6.../subagents/workflows/. READ FULLY: tui.py timer setup 570-627, update_focused_status/_fetch_statuses_async 1349-1470, _update_stats_async 1528-1622, update_daemon_status 629-676, update_timeline 729-757, _record/_flush heartbeat 4237-4300, _periodic_agent_resize 807-870, _refresh_jobs 2745-2760; tui_widgets daemon_panel/tui_log_panel refresh, daemon_status_bar.fetch_volatile_state, status_timeline.fetch_history_data; tui_logic.compute_window_burn; history_reader get_session_stats 1060-1215, read_session_file_stats 923-993, _parse_session_lines, HistoryFile 483-540, get_session_window_token_usage/read_window_token_usage 1228-1330, _is_duplicate_subagent; stats_reader 118-290; session_manager _load_state/_save_state/_locked_state/_load_archive; hook_status_detector 480-580 and 600-700; hook_handler 330-395; monitor_daemon _interruptible_sleep, _maybe_rotate_history, track_session_stats/_update_state_time, history write site 1440-1475; status_history reader signatures; presence_logger.read_presence_history; daemon_logging rotation; config history_retention; settings cap_diagnostics_csv; textual worker cancel semantics. SKIMMED: monitor_daemon sync intervals (1229-1320), launcher.list_sessions (not read), sister_poller, usage_monitor. NOT ASSESSED: Textual render/layout cost vs N_AGENTS x V_TERM (main thread 2.7% at 3 agents only), git diff cost vs repo size, sister payload sizes, hook-handler entrypoint latency per event, opencode/codex/grok/hermes stores (none live on this machine; sibling lane left synth_opencode.db 473 MB and synth_*.jsonl in the scratchpad), web server and supervisor daemon (not running), 7-day memory growth. Two non-perf observations recorded but not verified at runtime: tui._refresh_jobs calls call_from_thread from the main thread inside a bare except (tui.py:2749-2752), and the hook_events 'missing' result earlier in my run was my naming error (files are keyed by agent name, not window name). Scratchpad already contained a sibling lane's bench_*.py / sessions_*.json / daemon_state_*.json synthetic inputs, which I did not use except to note sessions_200.json = 1.1 MB and sessions_2000.json = 11 MB as size references. No files under ~/.overcode, ~/.claude, or the repo were modified."
   },
   {
    "lane": "L1",
@@ -21402,7 +21402,7 @@
   },
   {
    "lane": "L4",
-   "notes": "Read fully: tui_widgets/session_summary.py, status_timeline.py, daemon_status_bar.py, preview_pane.py, fullscreen_preview.py, tui_log_panel.py, daemon_panel.py, job_summary.py, command_bar.py, tui_widgets/__init__.py, tui_render.py, summary_columns.py (all 1772 lines), summary_groups.py, tui.tcss, status_history.py reader (1-235), presence_logger.read_presence_history, daemon_logging.tail_file_lines, tui_logic.calculate_mean_spin_from_history/compute_window_burn, history_reader.read_window_token_usage/get_session_window_token_usage, tui_helpers render-time helpers (calculate_uptime, get_current_state_times, build_timeline_slots, get_summary_content_text, calculate_safe_break_duration), status_constants tables. Traced trigger chains in tui.py: timers (580-625), update_daemon_status/_fetch_daemon_status_async/_apply_daemon_status (629-727), update_timeline (729-770), refresh_sessions/_apply_sessions/_recalc_column_widths/_recompute_cell_column_widths (886-1016), update_focused_status/_fetch_statuses_async (1329-1526), _update_stats_async (1528-1621), sister apply paths (1670-1718), _apply_status_results/_apply_stats_results/_apply_summaries (1720-2000), update_session_widgets (2010-2260), _reorder_session_widgets (2347-2377), jobs polling (2745-2830), _update_column_headers/_update_preview (2921-2990), tui_actions/view.py level/baseline actions. Verified Textual 7.5.0 internals: Widget.refresh clears _layout_cache and marks dirty (widget.py:4274-4326), _render caches the Visual per refresh (4410-4421), get_content_height renders once per width (1882-1911), _render_content converts ALL lines of a height:auto Static (4192-4197), compositor.update_widgets only paints widgets in visible_widgets (_compositor.py:1245-1269), Static.update runs visualize synchronously + refresh(layout=True) (_static.py:85-95), exclusive thread workers only set a cancel flag (worker.py:416-421; thread keeps running). Measurements: micro-benchmarks in /private/tmp/claude-502/-Users-mike-Code-overcode-main/544249b6-924e-40f0-863b-d85a4dce8063/scratchpad/bench_l4.py and a headless real-Textual run (App.run_test at 300x100, 50/200 SessionSummary rows in list-mode + PreviewPane with 500 ANSI lines + StatusTimeline) in bench_l4_headless.py/fixtures_l4.py; real-file timings taken read-only on ~/.overcode (presence_log.csv 11.7 MB/292k rows, agent_status_history.csv 22.2 MB, 181 hook_state files, 5.2 MB monitor_daemon.log). Headless totals: rows-only 10.0% core (27.9 ms/tick, 30 visible rows), preview-only 19.5% (60.9 ms/update), both 24.3% at N=50 and 26.9% at N=200, timeline refresh 169 ms at 50 agents; idle App baseline ~1%. Skimmed only: monitor_daemon.py:1435-1470 (history CSV write cadence: one row per agent per loop), session_manager _load_state/get_session_by_name, settings.resolve_detection_mode, config.py cache, pid_utils. Not assessed: a profile of the live TUI process on this machine (used synthetic headless data instead), sister/network paths (_poll_sisters, poll_all_timelines), hover/focus-driven repaints (event-driven), Textual's exact layout cost beyond the N=50 vs N=200 delta, modal widgets (help_overlay, jump_modal, summary_config_modal etc. are user-opened and were not read), and _record_heartbeat/_flush_* timers (other lane)."
+   "notes": "Read fully: tui_widgets/session_summary.py, status_timeline.py, daemon_status_bar.py, preview_pane.py, fullscreen_preview.py, tui_log_panel.py, daemon_panel.py, job_summary.py, command_bar.py, tui_widgets/__init__.py, tui_render.py, summary_columns.py (all 1772 lines), summary_groups.py, tui.tcss, status_history.py reader (1-235), presence_logger.read_presence_history, daemon_logging.tail_file_lines, tui_logic.calculate_mean_spin_from_history/compute_window_burn, history_reader.read_window_token_usage/get_session_window_token_usage, tui_helpers render-time helpers (calculate_uptime, get_current_state_times, build_timeline_slots, get_summary_content_text, calculate_safe_break_duration), status_constants tables. Traced trigger chains in tui.py: timers (580-625), update_daemon_status/_fetch_daemon_status_async/_apply_daemon_status (629-727), update_timeline (729-770), refresh_sessions/_apply_sessions/_recalc_column_widths/_recompute_cell_column_widths (886-1016), update_focused_status/_fetch_statuses_async (1329-1526), _update_stats_async (1528-1621), sister apply paths (1670-1718), _apply_status_results/_apply_stats_results/_apply_summaries (1720-2000), update_session_widgets (2010-2260), _reorder_session_widgets (2347-2377), jobs polling (2745-2830), _update_column_headers/_update_preview (2921-2990), tui_actions/view.py level/baseline actions. Verified Textual 7.5.0 internals: Widget.refresh clears _layout_cache and marks dirty (widget.py:4274-4326), _render caches the Visual per refresh (4410-4421), get_content_height renders once per width (1882-1911), _render_content converts ALL lines of a height:auto Static (4192-4197), compositor.update_widgets only paints widgets in visible_widgets (_compositor.py:1245-1269), Static.update runs visualize synchronously + refresh(layout=True) (_static.py:85-95), exclusive thread workers only set a cancel flag (worker.py:416-421; thread keeps running). Measurements: micro-benchmarks in /private/tmp/claude-502/-Users-user-Code-overcode-main/544249b6-924e-40f0-863b-d85a4dce8063/scratchpad/bench_l4.py and a headless real-Textual run (App.run_test at 300x100, 50/200 SessionSummary rows in list-mode + PreviewPane with 500 ANSI lines + StatusTimeline) in bench_l4_headless.py/fixtures_l4.py; real-file timings taken read-only on ~/.overcode (presence_log.csv 11.7 MB/292k rows, agent_status_history.csv 22.2 MB, 181 hook_state files, 5.2 MB monitor_daemon.log). Headless totals: rows-only 10.0% core (27.9 ms/tick, 30 visible rows), preview-only 19.5% (60.9 ms/update), both 24.3% at N=50 and 26.9% at N=200, timeline refresh 169 ms at 50 agents; idle App baseline ~1%. Skimmed only: monitor_daemon.py:1435-1470 (history CSV write cadence: one row per agent per loop), session_manager _load_state/get_session_by_name, settings.resolve_detection_mode, config.py cache, pid_utils. Not assessed: a profile of the live TUI process on this machine (used synthetic headless data instead), sister/network paths (_poll_sisters, poll_all_timelines), hover/focus-driven repaints (event-driven), Textual's exact layout cost beyond the N=50 vs N=200 delta, modal widgets (help_overlay, jump_modal, summary_config_modal etc. are user-opened and were not read), and _record_heartbeat/_flush_* timers (other lane)."
   },
   {
    "lane": "L5",
@@ -21422,7 +21422,7 @@
   },
   {
    "lane": "L9",
-   "notes": "READ FULLY: src/overcode/history_reader.py (1344 lines), stats_reader.py (334), claude_config.py (199), claude_pid.py (38), backends/claude_code.py (289). TRACED CALLERS (read the cited regions): tui.py 269-290, 575-720 (timers, update_daemon_status -> _fetch_daemon_status_async), 1528-1620 (_update_stats_async), 1898-1927 (_apply_stats_results); tui_logic.py 533-600 (compute_window_burn); tui_widgets/daemon_status_bar.py 60-130 (fetch_volatile_state burn trigger); tui_widgets/session_summary.py 150-200; tui_widgets/daemon_panel.py 115-140; tui_actions/session.py 340-380 and view.py 355-390 (baseline cycling); monitor_daemon.py 280-330 (init intervals: stats 60 s, session-id 10 s), 670-905 (sync_session_id, _discover_all_session_ids, _apply_container_stats, sync_agent_stats), 1100-1125 (_tick), 1224-1245 (sync gates), 1559-1600 (run loop, INTERVAL_FAST=2 from settings.py:156); monitor_daemon_core.should_sync_stats; settings.py 555-625 (detection mode resolution); session_manager.py get_session (825), _load_state (421), _backup_state (472), _save_state (502), _locked_state (545), add_agent_session_id (1029), set_active_agent_session_id (1059); supervisor_daemon.py 355-400, 480-545, 741-860; model_metadata.py 270-395, 515-530 (TTL 5 s); web_api.py 462-500. SKIMMED: cli/agent.py, cli/doctor.py, cli/models.py, cli/hooks.py, cli/perms.py (one-shot CLI callers only). MEASURED on this machine (script: /private/tmp/claude-502/-Users-mike-Code-overcode-main/544249b6-924e-40f0-863b-d85a4dce8063/scratchpad/bench_l9.py, read-only): history.jsonl 3.4 MB / 8,500 lines / 1,227 distinct sessionIds / 102 distinct projects, mean line 403 B, max 22.8 KB, full HistoryFile parse 16 ms (217 MB/s); Path(project).resolve() 8.1 \u00b5s/entry; transcript _parse_session_lines ~300 MB/s (8.9 MB / 536 lines = 16 KB/line in 29 ms; 3.3 MB / 1,617 lines in 11 ms); read_window_token_usage same speed; 38 subagent files (38 MB total, up to 28 per session) stat+is_dup 4 \u00b5s/file; ~/.claude/projects here is 133 MB / 101 top-level JSONLs. Reference-scale costs are linear extrapolations from these rates (json.loads holds the GIL, so ThreadPoolExecutor(8) at tui.py:1601 does not multiply throughput). NOT ASSESSED (other lanes): the sessions.json parse/write cost itself (session_manager) beyond the unconditional triggers reported in L9-10/L9-11; read_agent_status_history CSV in fetch_volatile_state; opencode/codex/grok/hermes stats readers (they implement the same StatsReader protocol and are reached by the same daemon 10 s/60 s and TUI 5 s/1 s triggers, so L9-07's 1 Hz burn trigger and L9-03's zero-token discovery loop apply to them too); hook_status_detector and hook_events tail reads. Verification of known mitigations: commit a198da9 added _session_stats_cache \u2014 it bounds static files but not the active transcript (L9-04) and its 512 cap causes thrash above ~1k files (L9-05); the HistoryFile mtime cache exists but the TUI defeats it by re-instantiating per sweep (L9-01) and discover_session_ids by instantiating fresh (L9-03); commit a96ff0f did not touch this lane. Most probable contributors to the '110% CPU for 15 h' report from this lane, in order: L9-07 (uncached full-fleet transcript parse at 1 Hz whenever a spin baseline is set \u2014 persisted in prefs), L9-04 (+L9-05) (full re-parse of every active transcript every 5 s, thrashing once >512 files), L9-02/L9-01 (O(N_AGENTS \u00d7 history lines) scan and full history.jsonl re-parse every 5 s)."
+   "notes": "READ FULLY: src/overcode/history_reader.py (1344 lines), stats_reader.py (334), claude_config.py (199), claude_pid.py (38), backends/claude_code.py (289). TRACED CALLERS (read the cited regions): tui.py 269-290, 575-720 (timers, update_daemon_status -> _fetch_daemon_status_async), 1528-1620 (_update_stats_async), 1898-1927 (_apply_stats_results); tui_logic.py 533-600 (compute_window_burn); tui_widgets/daemon_status_bar.py 60-130 (fetch_volatile_state burn trigger); tui_widgets/session_summary.py 150-200; tui_widgets/daemon_panel.py 115-140; tui_actions/session.py 340-380 and view.py 355-390 (baseline cycling); monitor_daemon.py 280-330 (init intervals: stats 60 s, session-id 10 s), 670-905 (sync_session_id, _discover_all_session_ids, _apply_container_stats, sync_agent_stats), 1100-1125 (_tick), 1224-1245 (sync gates), 1559-1600 (run loop, INTERVAL_FAST=2 from settings.py:156); monitor_daemon_core.should_sync_stats; settings.py 555-625 (detection mode resolution); session_manager.py get_session (825), _load_state (421), _backup_state (472), _save_state (502), _locked_state (545), add_agent_session_id (1029), set_active_agent_session_id (1059); supervisor_daemon.py 355-400, 480-545, 741-860; model_metadata.py 270-395, 515-530 (TTL 5 s); web_api.py 462-500. SKIMMED: cli/agent.py, cli/doctor.py, cli/models.py, cli/hooks.py, cli/perms.py (one-shot CLI callers only). MEASURED on this machine (script: /private/tmp/claude-502/-Users-user-Code-overcode-main/544249b6-924e-40f0-863b-d85a4dce8063/scratchpad/bench_l9.py, read-only): history.jsonl 3.4 MB / 8,500 lines / 1,227 distinct sessionIds / 102 distinct projects, mean line 403 B, max 22.8 KB, full HistoryFile parse 16 ms (217 MB/s); Path(project).resolve() 8.1 \u00b5s/entry; transcript _parse_session_lines ~300 MB/s (8.9 MB / 536 lines = 16 KB/line in 29 ms; 3.3 MB / 1,617 lines in 11 ms); read_window_token_usage same speed; 38 subagent files (38 MB total, up to 28 per session) stat+is_dup 4 \u00b5s/file; ~/.claude/projects here is 133 MB / 101 top-level JSONLs. Reference-scale costs are linear extrapolations from these rates (json.loads holds the GIL, so ThreadPoolExecutor(8) at tui.py:1601 does not multiply throughput). NOT ASSESSED (other lanes): the sessions.json parse/write cost itself (session_manager) beyond the unconditional triggers reported in L9-10/L9-11; read_agent_status_history CSV in fetch_volatile_state; opencode/codex/grok/hermes stats readers (they implement the same StatsReader protocol and are reached by the same daemon 10 s/60 s and TUI 5 s/1 s triggers, so L9-07's 1 Hz burn trigger and L9-03's zero-token discovery loop apply to them too); hook_status_detector and hook_events tail reads. Verification of known mitigations: commit a198da9 added _session_stats_cache \u2014 it bounds static files but not the active transcript (L9-04) and its 512 cap causes thrash above ~1k files (L9-05); the HistoryFile mtime cache exists but the TUI defeats it by re-instantiating per sweep (L9-01) and discover_session_ids by instantiating fresh (L9-03); commit a96ff0f did not touch this lane. Most probable contributors to the '110% CPU for 15 h' report from this lane, in order: L9-07 (uncached full-fleet transcript parse at 1 Hz whenever a spin baseline is set \u2014 persisted in prefs), L9-04 (+L9-05) (full re-parse of every active transcript every 5 s, thrashing once >512 files), L9-02/L9-01 (O(N_AGENTS \u00d7 history lines) scan and full history.jsonl re-parse every 5 s)."
   },
   {
    "lane": "L10",
@@ -21434,11 +21434,11 @@
   },
   {
    "lane": "L12",
-   "notes": "Read fully: src/overcode/status_history.py, presence_logger.py, daemon_logging.py, logging_config.py, data_export.py, tui_widgets/status_timeline.py, tui_widgets/tui_log_panel.py, tui_widgets/daemon_panel.py (lines 1-120). Read the relevant slices of monitor_daemon.py (150-260 PresenceComponent, 905-935 interval, 1040-1170 _tick/_maybe_rotate_history, 1385-1500 _detect_and_enrich/log_agent_status, 1555-1600 run loop), tui.py (425-445, 570-640 timers, 640-790 daemon-status/timeline workers, 1395-1435 fast path, 1765-1792 stall tracking, 4230-4325 heartbeat/status-change flush), tui_logic.py (446-491 mean spin, 920-943 select_capture_sessions), tui_helpers.py (466-498 build_timeline_slots), tui_widgets/daemon_status_bar.py (40-140), hook_handler.py (145-215 obligations, 295-530 paths/rotation/append/write_hook_state, 735-772 dispatch), hook_status_detector.py (440-720 tail read + detect_status), web_api.py (370-450, 575-630, 755-790), sister_poller.py (126-180), sister_controller.py (30-62), settings.py (95-170 PATHS/DAEMON, 620-700 diagnostics + cap_diagnostics_csv, 739-870 TUIPreferences), config.py (188-200, 570-597), tui_actions/view.py (355-425), web_server.py (495-575), web_server_runner.py (15-45), cli/daemon.py (125-185). Skimmed: supervisor_daemon.py (log path, count_interventions_from_log, its call site at :841). Enumerated every append-mode open() in the package (presence_logger:276, web_server:510/561, web_server_runner:30, status_history:45, daemon_logging:93/129, tui:4264/4294, hook_handler:384) so no append-only writer in src/overcode was missed. Local scale facts used for calibration (read-only): active agent_status_history.csv 178,658 rows / 22.15 MB (124 B/row idle, ~200 B running) over 48 h for 3 agents => ~3,700 rows/h; 11 rotated archives (1.7-2.4 MB gz each, plus one 175 MB from the pre-rotation era); presence_log.csv 292,386 rows / 11.65 MB since Jan; event_loop_timing.csv 1,168,263 rows / 45 MB => 16 rows/s; hook_events_bobbit.jsonl 200 lines / 1.4 MB (max line 9 KB); monitor_daemon.log 5.1 MB + .1 of 20.97 MB; tui.log 60 KB; tui_preferences.json 10.8 KB (7.9 KB of visited_stalled_agents). Micro-benchmark (script at /private/tmp/claude-502/-Users-mike-Code-overcode-main/544249b6-924e-40f0-863b-d85a4dce8063/scratchpad/bench_l12.py, run with `uv run --no-sync python`): presence full parse 190 ms (cached hit 19 us); StatusHistoryFile full read 3h/24h/48h = 45/295/531 ms retaining 6.8/43/78 MB (peak 11/84/194 MB), cache-hit _filter 0.3/1.9/5.4 ms; _read_recent_events 0.19 ms (150 KB) / 0.61 ms (1.4 MB); full csv.reader pass over the 178k-row active file 131 ms. Reference-scale numbers (50 agents) are linear extrapolations of those measurements (x16.7 rows). Could not assess: where the monitor daemon's stdout (Rich console.print per log line, force_terminal=True) is redirected at spawn (no Popen found in cli/daemon.py); callers/cadence of the settings.py:620 hook_state_*.json glob; whether the web dashboard JS polls the timeline endpoints on a timer (web_templates/web_chartjs are minified). Not in this lane and not audited: sessions.json/archive.json parsing, monitor_daemon_state.json publish/read, transcript/stats readers (history_reader.py, stats_reader.py, backends/*_stats.py), pane capture costs. Note: ~/.overcode/config.yaml contains a sister entry with credentials; deliberately not reproduced here."
+   "notes": "Read fully: src/overcode/status_history.py, presence_logger.py, daemon_logging.py, logging_config.py, data_export.py, tui_widgets/status_timeline.py, tui_widgets/tui_log_panel.py, tui_widgets/daemon_panel.py (lines 1-120). Read the relevant slices of monitor_daemon.py (150-260 PresenceComponent, 905-935 interval, 1040-1170 _tick/_maybe_rotate_history, 1385-1500 _detect_and_enrich/log_agent_status, 1555-1600 run loop), tui.py (425-445, 570-640 timers, 640-790 daemon-status/timeline workers, 1395-1435 fast path, 1765-1792 stall tracking, 4230-4325 heartbeat/status-change flush), tui_logic.py (446-491 mean spin, 920-943 select_capture_sessions), tui_helpers.py (466-498 build_timeline_slots), tui_widgets/daemon_status_bar.py (40-140), hook_handler.py (145-215 obligations, 295-530 paths/rotation/append/write_hook_state, 735-772 dispatch), hook_status_detector.py (440-720 tail read + detect_status), web_api.py (370-450, 575-630, 755-790), sister_poller.py (126-180), sister_controller.py (30-62), settings.py (95-170 PATHS/DAEMON, 620-700 diagnostics + cap_diagnostics_csv, 739-870 TUIPreferences), config.py (188-200, 570-597), tui_actions/view.py (355-425), web_server.py (495-575), web_server_runner.py (15-45), cli/daemon.py (125-185). Skimmed: supervisor_daemon.py (log path, count_interventions_from_log, its call site at :841). Enumerated every append-mode open() in the package (presence_logger:276, web_server:510/561, web_server_runner:30, status_history:45, daemon_logging:93/129, tui:4264/4294, hook_handler:384) so no append-only writer in src/overcode was missed. Local scale facts used for calibration (read-only): active agent_status_history.csv 178,658 rows / 22.15 MB (124 B/row idle, ~200 B running) over 48 h for 3 agents => ~3,700 rows/h; 11 rotated archives (1.7-2.4 MB gz each, plus one 175 MB from the pre-rotation era); presence_log.csv 292,386 rows / 11.65 MB since Jan; event_loop_timing.csv 1,168,263 rows / 45 MB => 16 rows/s; hook_events_bobbit.jsonl 200 lines / 1.4 MB (max line 9 KB); monitor_daemon.log 5.1 MB + .1 of 20.97 MB; tui.log 60 KB; tui_preferences.json 10.8 KB (7.9 KB of visited_stalled_agents). Micro-benchmark (script at /private/tmp/claude-502/-Users-user-Code-overcode-main/544249b6-924e-40f0-863b-d85a4dce8063/scratchpad/bench_l12.py, run with `uv run --no-sync python`): presence full parse 190 ms (cached hit 19 us); StatusHistoryFile full read 3h/24h/48h = 45/295/531 ms retaining 6.8/43/78 MB (peak 11/84/194 MB), cache-hit _filter 0.3/1.9/5.4 ms; _read_recent_events 0.19 ms (150 KB) / 0.61 ms (1.4 MB); full csv.reader pass over the 178k-row active file 131 ms. Reference-scale numbers (50 agents) are linear extrapolations of those measurements (x16.7 rows). Could not assess: where the monitor daemon's stdout (Rich console.print per log line, force_terminal=True) is redirected at spawn (no Popen found in cli/daemon.py); callers/cadence of the settings.py:620 hook_state_*.json glob; whether the web dashboard JS polls the timeline endpoints on a timer (web_templates/web_chartjs are minified). Not in this lane and not audited: sessions.json/archive.json parsing, monitor_daemon_state.json publish/read, transcript/stats readers (history_reader.py, stats_reader.py, backends/*_stats.py), pane capture costs. Note: ~/.overcode/config.yaml contains a sister entry with credentials; deliberately not reproduced here."
   },
   {
    "lane": "L13",
-   "notes": "Process mapping established: supervisor_daemon.py runs as its own process (`python -m overcode.supervisor_daemon`, spawned by pid_utils.spawn_daemon with stdout/stderr DEVNULL from tui_actions/daemon.py:73-76 or web_control_api.py:581, or foreground via cli/daemon.py _daemon_control_start), loop = DAEMON.interval_fast = 2 s (settings.py:156). web_server.py/web_api.py/web_control_api.py/web_chartjs.py run inside a separate single-threaded http.server.HTTPServer process (web_server_runner.py:84) started by the TUI 'w' key or `overcode web`; request sources are dashboard.html (setInterval 5000 ms -> /api/status + /api/timeline), analytics.html (4 endpoints per load), each sister TUI (10 s /api/status, 1.5 s /api/agents/{name}/status when focused, 30 s /api/timeline/raw) and ssh_provisioner health checks. sister_poller.py, sister_controller.py, job_manager.py, job_launcher.py, notifier.py run inside the TUI process (timers tui.py:606-619; daemon_status_bar.fetch_volatile_state at 1 Hz calls web_server.is_web_server_running and supervisor_daemon.is_supervisor_daemon_running). follow_mode.py runs in separate `overcode follow`/`launch --follow` CLI processes (0.5 s loop), and cli/jobs.py tail reuses its capture helper. The monitor daemon touches this lane only by json.loading supervisor_stats.json every loop (monitor_daemon.py:1018-1024).\n\nRead fully: all 13 lane files (web_chartjs.py only its 30-line header \u2014 the rest is a 205 KB minified Chart.js string); tui.py sister/jobs/notifier/timeline sections (596-630, 664-680, 735-800, 895-1070, 1621-1720, 1805-1885, 2740-2860, 3494-3545); tui_widgets/daemon_status_bar.py 55-130 & 295-495; tui_widgets/status_timeline.py 85-118; tui_widgets/preview_pane.py 122-160; tui_widgets/job_summary.py; web/templates/dashboard.html + analytics.html (fetch cadence only); status_history.py 18-260 & 540-604; presence_logger.read_presence_history; history_reader.get_session_stats/read_session_file_stats/caches; session_manager load/list/archive paths; stats_reader.py 113-330; tmux_manager.py 40-120 & 273-380; implementations.RealTmux 1-160; daemon_logging.py 30-200; pid_utils/daemon_utils helpers; config.py cache + hostname/web/sisters getters; libtmux 0.53.0 session.py/window.py/server.py/neo.py (confirmed: every .windows/.panes/.sessions property access spawns one tmux list-* subprocess; capture_pane one more). Skimmed: ssh_provisioner.py, cli/daemon.py, cli/jobs.py, launcher.py 925-960, monitor_daemon.py 1010-1040 & 1435-1470.\n\nMeasured (read-only, .venv python, script at /private/tmp/claude-502/-Users-mike-Code-overcode-main/544249b6-924e-40f0-863b-d85a4dce8063/scratchpad/l13_timing.py): fresh RealTmux capture 23.6 ms vs cached 4.4 ms; bare tmux subprocess ~3.5 ms; git diff --stat 13 ms / git ls-files --others 10 ms (small repo); _get_version 71 ms; get_status_data 157 ms for 3 agents, 30 KB/agent; get_single_agent_status 40 ms; raw timeline 3 h 15.5k rows 0.88 MB, 24 h 98k rows 5.7 MB (local ~5 agents; daemon writes one row per session per loop, no dedup); TUI parse 22 ms/100k rows; analytics sessions cold 108 ms/warm 11 ms; analytics timeline 24 h 691 ms, 7 d 1.63 s (752k events); analytics stats 24 h 2.04 s; presence-efficiency synthetic 24 h @2 s: 435 ms/agent (linear in agents); count_interventions_from_log 0.62 s on a 20 MB synthetic log; 10k x 10k seen_session_ids list scan 0.35 s; sessions.json 5.5 KB/entry, archive.json 3.4 KB/entry, json.load ~2.4-4.7 ms/MB. Local scale facts: 178,854 rows / 22 MB active history CSV over 48 h with ~5 agents; presence_log.csv 11.6 MB / 292k rows; archives up to 175 MB gz; supervisor_stats.json has 0 seen ids.\n\nCould not assess: real cost of `git ls-files --others --exclude-standard` on colleague-scale worktrees (only measured on overcode-main: 10 ms; it walks the tree, so node_modules-heavy repos could approach the 2 s timeout); actual sister network latencies; whether SessionDaemonState already carries daemon-computed git stats that web_api could reuse instead of re-running git (not verified); Textual layout cost per JobSummary widget (estimated, not measured). Correctness side-note discovered while tracing L13-10: count_interventions_from_log's timestamp formats never match the logger's line format, so daemon interventions are never counted (steers_count never incremented by the supervisor)."
+   "notes": "Process mapping established: supervisor_daemon.py runs as its own process (`python -m overcode.supervisor_daemon`, spawned by pid_utils.spawn_daemon with stdout/stderr DEVNULL from tui_actions/daemon.py:73-76 or web_control_api.py:581, or foreground via cli/daemon.py _daemon_control_start), loop = DAEMON.interval_fast = 2 s (settings.py:156). web_server.py/web_api.py/web_control_api.py/web_chartjs.py run inside a separate single-threaded http.server.HTTPServer process (web_server_runner.py:84) started by the TUI 'w' key or `overcode web`; request sources are dashboard.html (setInterval 5000 ms -> /api/status + /api/timeline), analytics.html (4 endpoints per load), each sister TUI (10 s /api/status, 1.5 s /api/agents/{name}/status when focused, 30 s /api/timeline/raw) and ssh_provisioner health checks. sister_poller.py, sister_controller.py, job_manager.py, job_launcher.py, notifier.py run inside the TUI process (timers tui.py:606-619; daemon_status_bar.fetch_volatile_state at 1 Hz calls web_server.is_web_server_running and supervisor_daemon.is_supervisor_daemon_running). follow_mode.py runs in separate `overcode follow`/`launch --follow` CLI processes (0.5 s loop), and cli/jobs.py tail reuses its capture helper. The monitor daemon touches this lane only by json.loading supervisor_stats.json every loop (monitor_daemon.py:1018-1024).\n\nRead fully: all 13 lane files (web_chartjs.py only its 30-line header \u2014 the rest is a 205 KB minified Chart.js string); tui.py sister/jobs/notifier/timeline sections (596-630, 664-680, 735-800, 895-1070, 1621-1720, 1805-1885, 2740-2860, 3494-3545); tui_widgets/daemon_status_bar.py 55-130 & 295-495; tui_widgets/status_timeline.py 85-118; tui_widgets/preview_pane.py 122-160; tui_widgets/job_summary.py; web/templates/dashboard.html + analytics.html (fetch cadence only); status_history.py 18-260 & 540-604; presence_logger.read_presence_history; history_reader.get_session_stats/read_session_file_stats/caches; session_manager load/list/archive paths; stats_reader.py 113-330; tmux_manager.py 40-120 & 273-380; implementations.RealTmux 1-160; daemon_logging.py 30-200; pid_utils/daemon_utils helpers; config.py cache + hostname/web/sisters getters; libtmux 0.53.0 session.py/window.py/server.py/neo.py (confirmed: every .windows/.panes/.sessions property access spawns one tmux list-* subprocess; capture_pane one more). Skimmed: ssh_provisioner.py, cli/daemon.py, cli/jobs.py, launcher.py 925-960, monitor_daemon.py 1010-1040 & 1435-1470.\n\nMeasured (read-only, .venv python, script at /private/tmp/claude-502/-Users-user-Code-overcode-main/544249b6-924e-40f0-863b-d85a4dce8063/scratchpad/l13_timing.py): fresh RealTmux capture 23.6 ms vs cached 4.4 ms; bare tmux subprocess ~3.5 ms; git diff --stat 13 ms / git ls-files --others 10 ms (small repo); _get_version 71 ms; get_status_data 157 ms for 3 agents, 30 KB/agent; get_single_agent_status 40 ms; raw timeline 3 h 15.5k rows 0.88 MB, 24 h 98k rows 5.7 MB (local ~5 agents; daemon writes one row per session per loop, no dedup); TUI parse 22 ms/100k rows; analytics sessions cold 108 ms/warm 11 ms; analytics timeline 24 h 691 ms, 7 d 1.63 s (752k events); analytics stats 24 h 2.04 s; presence-efficiency synthetic 24 h @2 s: 435 ms/agent (linear in agents); count_interventions_from_log 0.62 s on a 20 MB synthetic log; 10k x 10k seen_session_ids list scan 0.35 s; sessions.json 5.5 KB/entry, archive.json 3.4 KB/entry, json.load ~2.4-4.7 ms/MB. Local scale facts: 178,854 rows / 22 MB active history CSV over 48 h with ~5 agents; presence_log.csv 11.6 MB / 292k rows; archives up to 175 MB gz; supervisor_stats.json has 0 seen ids.\n\nCould not assess: real cost of `git ls-files --others --exclude-standard` on colleague-scale worktrees (only measured on overcode-main: 10 ms; it walks the tree, so node_modules-heavy repos could approach the 2 s timeout); actual sister network latencies; whether SessionDaemonState already carries daemon-computed git stats that web_api could reuse instead of re-running git (not verified); Textual layout cost per JobSummary widget (estimated, not measured). Correctness side-note discovered while tracing L13-10: count_interventions_from_log's timestamp formats never match the logger's line format, so daemon interventions are never counted (steers_count never incremented by the supervisor)."
   },
   {
    "lane": "L14",
@@ -21458,7 +21458,7 @@
   },
   {
    "lane": "G3",
-   "notes": "READ FULLY (with line citations): tui.py timer setup 560-630, daemon status 629-727, timeline 729-766, resize 807-880, refresh_sessions/_apply_sessions 886-945, _recompute_cell_column_widths 986-1012, update_focused_status/_fetch_statuses_async 1329-1431, _update_stats_async 1527-1622, sister paths 1626-1672, _apply_status_results 1720-1882, _apply_stats_results 1898-1927, summaries 1930-1998, update_session_widgets 2000-2120, jobs 2744-2830, daemon autostart 3462-3491, heartbeat probe 4237-4320; settings.py cap_diagnostics_csv 641-680 and path helpers 30-60, 483-520, 745-758; sister_poller.py 60-135, 216-300; launcher.py list_sessions 910-1000 and 1192-1217; job_launcher.py 101-140; daemon_status_bar.py fetch_volatile_state 62-116; presence_logger.py read_presence_history 401-452; status_history.py reader 59-226 (grep-level); history_reader.py read_session_file_stats 934-990, read_window_token_usage 1228-1280, get_session_stats 1060-1160; tui_logic.py select_capture_sessions 920-943, should_scan_git 963-974, compute_window_burn 533-591 (grep-level); follow_mode.py 48-78; config.py 575-597; Textual 7.5.0 internals timer.py 150-190, worker.py 284-326, worker_manager.py 60-160, app.py call_from_thread 1689-1723, _display 3691. SKIMMED: update_session_widgets beyond L2120, StatusTimeline.render/build_timeline_slots (measured instead), _agent_to_session tail, daemon-side rotation in status_history.py 276-330/371/442/578 (daemon process, single-threaded \u2014 out of lane). MEASUREMENTS (all scratch, read-only on real data): (1) production probe ~/.overcode/sessions/agents/diagnostics/event_loop_timing.csv, 1,218,955 rows, 2026-09-21T22:44 -> 09-22T19:16 (20.5 h, N=3, S=1) \u2014 phase buckets on 5/10/30 s grids, marker attribution, per-callback durations; (2) GIL convoy microbenchmark (gil_convoy2.py) at k=0..16 CPU-bound threads for py/json/csv/fork workers; (3) reader benchmarks on synthetic 13 MB presence / 21 MB history / 50 x 2.4 MB transcripts (bench_readers.py, bench_gil_csv.py with gc on/off, bench_csv_diff.py for file vs StringIO vs tail); (4) headless replay harness g3_replay.py \u2014 real SupervisorTUI via App.run_test(headless, 300x100) against a scratch HOME + private tmux socket (OVERCODE_TMUX_SOCKET=g3sock) with N=50 and N=200 real tmux windows, a fake sister HTTP server (10 remote agents), a fake fresh daemon state rewritten every 1 s, transcripts appended every 2 s to defeat caches, extra _mark_event markers monkeypatched at class level (apply_sessions, apply_jobs, apply_timeline, render_timeline, App._display, every timer tick), 'before' = stock schedule, 'after' = set_interval wrapped with the offsets in G3-01; runs of 150-170 s (N=50) and 120 s (N=200). CAVEATS / COULD NOT ASSESS: the replay is headless on an idle 16-core machine \u2014 the real terminal driver write path (stdout to tmux, compact mode), real sister payloads and a real daemon competing for CPU are absent, so absolute stall magnitudes in production may exceed the replay; the sample counts per boundary in a 2-3 minute replay are small (4-6 timeline ticks), so the before/after >150 ms counts (4 vs 3, 4 vs 4) are positional evidence (which second they land in) rather than rate estimates \u2014 the >100 ms counts (227->86 at N=50 without CSVs) and the apply_sessions/apply_stats p50-p99 shifts are the robust acceptance metrics; I did not verify which baseline_minutes value the affected user runs (it gates G3-03); the exact CPython GIL mechanism behind csv-over-file starvation was characterised empirically (file vs StringIO vs tail, gc off) but not traced in the interpreter source. Scratch artifacts: /private/tmp/claude-502/-Users-mike-Code-overcode-main/544249b6-924e-40f0-863b-d85a4dce8063/scratchpad/{g3_replay.py, analyze2.py, analyze_probe.py, mod30.py, gil_convoy2.py, bench_readers.py, bench_gil_csv.py, bench_csv_diff.py, elt2_n50_before.csv, elt2_n50_after.csv, elt2_n200_before.csv, elt2_n200_after.csv, elt_n50_before.csv, elt_n50_after.csv}. Nothing under the repo, ~/.overcode or ~/.claude was modified; the scratch tmux server g3sock was killed."
+   "notes": "READ FULLY (with line citations): tui.py timer setup 560-630, daemon status 629-727, timeline 729-766, resize 807-880, refresh_sessions/_apply_sessions 886-945, _recompute_cell_column_widths 986-1012, update_focused_status/_fetch_statuses_async 1329-1431, _update_stats_async 1527-1622, sister paths 1626-1672, _apply_status_results 1720-1882, _apply_stats_results 1898-1927, summaries 1930-1998, update_session_widgets 2000-2120, jobs 2744-2830, daemon autostart 3462-3491, heartbeat probe 4237-4320; settings.py cap_diagnostics_csv 641-680 and path helpers 30-60, 483-520, 745-758; sister_poller.py 60-135, 216-300; launcher.py list_sessions 910-1000 and 1192-1217; job_launcher.py 101-140; daemon_status_bar.py fetch_volatile_state 62-116; presence_logger.py read_presence_history 401-452; status_history.py reader 59-226 (grep-level); history_reader.py read_session_file_stats 934-990, read_window_token_usage 1228-1280, get_session_stats 1060-1160; tui_logic.py select_capture_sessions 920-943, should_scan_git 963-974, compute_window_burn 533-591 (grep-level); follow_mode.py 48-78; config.py 575-597; Textual 7.5.0 internals timer.py 150-190, worker.py 284-326, worker_manager.py 60-160, app.py call_from_thread 1689-1723, _display 3691. SKIMMED: update_session_widgets beyond L2120, StatusTimeline.render/build_timeline_slots (measured instead), _agent_to_session tail, daemon-side rotation in status_history.py 276-330/371/442/578 (daemon process, single-threaded \u2014 out of lane). MEASUREMENTS (all scratch, read-only on real data): (1) production probe ~/.overcode/sessions/agents/diagnostics/event_loop_timing.csv, 1,218,955 rows, 2026-09-21T22:44 -> 09-22T19:16 (20.5 h, N=3, S=1) \u2014 phase buckets on 5/10/30 s grids, marker attribution, per-callback durations; (2) GIL convoy microbenchmark (gil_convoy2.py) at k=0..16 CPU-bound threads for py/json/csv/fork workers; (3) reader benchmarks on synthetic 13 MB presence / 21 MB history / 50 x 2.4 MB transcripts (bench_readers.py, bench_gil_csv.py with gc on/off, bench_csv_diff.py for file vs StringIO vs tail); (4) headless replay harness g3_replay.py \u2014 real SupervisorTUI via App.run_test(headless, 300x100) against a scratch HOME + private tmux socket (OVERCODE_TMUX_SOCKET=g3sock) with N=50 and N=200 real tmux windows, a fake sister HTTP server (10 remote agents), a fake fresh daemon state rewritten every 1 s, transcripts appended every 2 s to defeat caches, extra _mark_event markers monkeypatched at class level (apply_sessions, apply_jobs, apply_timeline, render_timeline, App._display, every timer tick), 'before' = stock schedule, 'after' = set_interval wrapped with the offsets in G3-01; runs of 150-170 s (N=50) and 120 s (N=200). CAVEATS / COULD NOT ASSESS: the replay is headless on an idle 16-core machine \u2014 the real terminal driver write path (stdout to tmux, compact mode), real sister payloads and a real daemon competing for CPU are absent, so absolute stall magnitudes in production may exceed the replay; the sample counts per boundary in a 2-3 minute replay are small (4-6 timeline ticks), so the before/after >150 ms counts (4 vs 3, 4 vs 4) are positional evidence (which second they land in) rather than rate estimates \u2014 the >100 ms counts (227->86 at N=50 without CSVs) and the apply_sessions/apply_stats p50-p99 shifts are the robust acceptance metrics; I did not verify which baseline_minutes value the affected user runs (it gates G3-03); the exact CPython GIL mechanism behind csv-over-file starvation was characterised empirically (file vs StringIO vs tail, gc off) but not traced in the interpreter source. Scratch artifacts: /private/tmp/claude-502/-Users-user-Code-overcode-main/544249b6-924e-40f0-863b-d85a4dce8063/scratchpad/{g3_replay.py, analyze2.py, analyze_probe.py, mod30.py, gil_convoy2.py, bench_readers.py, bench_gil_csv.py, bench_csv_diff.py, elt2_n50_before.csv, elt2_n50_after.csv, elt2_n200_before.csv, elt2_n200_after.csv, elt_n50_before.csv, elt_n50_after.csv}. Nothing under the repo, ~/.overcode or ~/.claude was modified; the scratch tmux server g3sock was killed."
   }
  ],
  "critic_gaps": [

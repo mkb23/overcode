@@ -1,6 +1,6 @@
 # name-policy: auto-naming P1 (#542)
 
-Sections 2 and 2a of `docs/design/auto-naming.md`, with Mike's change of
+Sections 2 and 2a of `docs/design/auto-naming.md`, with the owner's change of
 spec (no edit-distance check, every rule opt-in, advice is the policy).
 
 ## What changed

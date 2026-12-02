@@ -38,8 +38,8 @@ produced by the old attribution code, so it should be re-imported once
 |---|---|---|---|
 | F1 | **High** | **Wrong agent attribution.** `Identities` treated every key of `stats.conversations` (per-conversation spend) as ownership, and the last record read won. In the real records, 13 old `overcode-main`-checkout records (from when the daemon adopted every conversation in a directory, see "wrong-session model/effort") each list the same 392 conversations. Of 1,137 claimed conversations, 1,019 are claimed by more than one record. In the real bootstrap import, 396 of 969 main rows name one of 13 agents at random, along with that agent's billing code and parent. | Fixed (513bb47). Precedence: the agent whose hook queued the file (`OVERCODE_SESSION_ID`), then the agent's own ids (`agent_session_ids`, the active id), then spend only when one record alone has it; otherwise null. On the real records, those 396 rows become null and the other 573 are unchanged. |
 | F2 | Medium | **The hook's agent lost to the records.** The `agent`/`agent_id` that SessionEnd/PreCompact put in the queue was used only when the records had nothing, though it is the most direct evidence. | Fixed (513bb47), with that agent's billing code and parent looked up. |
-| F3 | Medium | **`find --repo` missed removed `*-easy` copies** (C001 names them). Real case: the session in `~/Code/gamefactorybench-easy` (now gone) has no remote and was not returned for `github.com/G-Research-Innovation/gamefactorybench`. | Fixed (a0b67e2): a remote-less row whose cwd is gone and was `<checkout>-<suffix>` beside a checkout of the repo counts. This is a name heuristic (documented): a removed `~/Code/shirka-notes` that was never shirka would count too. Real check: gamefactorybench 18 → 19 rows; shirka unchanged. |
-| F4 | Medium | **A local-path remote was stored as `git_remote`.** Real case: `~/Code/shirka-eval-creative`'s origin is `/Users/mike/Code/shirka-main-repos/creative`, so `git_remote` was an absolute path (C001: absolute paths must not be keys). | Fixed (a0b67e2): a local-path / `file://` remote is followed to that repo's own remote, up to 3 hops. With no upstream, the path is kept as before. |
+| F3 | Medium | **`find --repo` missed removed `*-easy` copies** (C001 names them). Real case: the session in `~/Code/private-bench-easy` (now gone) has no remote and was not returned for `github.com/Example-Org/private-bench`. | Fixed (a0b67e2): a remote-less row whose cwd is gone and was `<checkout>-<suffix>` beside a checkout of the repo counts. This is a name heuristic (documented): a removed `~/Code/shirka-notes` that was never shirka would count too. Real check: private-bench 18 → 19 rows; shirka unchanged. |
+| F4 | Medium | **A local-path remote was stored as `git_remote`.** Real case: `~/Code/shirka-eval`'s origin is `/Users/user/Code/mirrors/shirka-eval`, so `git_remote` was an absolute path (C001: absolute paths must not be keys). | Fixed (a0b67e2): a local-path / `file://` remote is followed to that repo's own remote, up to 3 hops. With no upstream, the path is kept as before. |
 | F5 | Low | **No root-commit fallback** (C001: repo "falls back to the root commit hash"). Clones with no remote could not be matched. | Fixed (a0b67e2): rows carry `git_root` (a new field, `v` stays 1). A remote-less row matches on root commit, and a nested repo with another root inside a checkout is excluded. Rows from before this commit have no `git_root`, so path containment still applies to them. |
 | F6 | Low | **700/600 only on creation.** A directory or file loosened later (a restore, a copy, a manual chmod) stayed loose, and the manifest and lock were not re-chmodded. | Fixed (9668f5e): each sweep walks the archive and restores the modes (`modes_fixed`); the manifest and lock are `fchmod`ed on open. |
 | F7 | Low | **Exception text in the daemon log.** The scheduler logged `str(e)` of any exception, so an error that quoted what it read could put transcript text in `~/.overcode` logs. No such error was found, but nothing prevented one. | Fixed (9668f5e): only `ArchiveError` / `OSError` text (paths, codes); otherwise the type alone. `Identities.load` likewise. |
@@ -107,8 +107,8 @@ Mode check of the live tree (find): 1,161 directories, 4,013 files; 0 directorie
 
 | Query | Rows | Without a remote |
 |---|---|---|
-| `github.com/G-Research-Innovation/shirka` (also its `git@…`/path spellings) | 26 | 0 |
-| `github.com/G-Research-Innovation/gamefactorybench` | 19 (18 before a0b67e2) | 1 (the removed `-easy` copy) |
+| `github.com/Example-Org/shirka` (also its `git@…`/path spellings) | 26 | 0 |
+| `github.com/Example-Org/private-bench` | 19 (18 before a0b67e2) | 1 (the removed `-easy` copy) |
 | `github.com/mkb23/overcode` | 515 | 21 (all removed worktrees of the checkout) |
 
 The shirka sessions in `~/Code/shirka-ids` and `~/Code/shirka-traces`
@@ -145,15 +145,15 @@ read `~/.claude` and `~/.overcode` and wrote only to the scratch root.
   (the old rule named one on 461 of the bootstrap's 969, 396 of them
   guesses);
   565 carry `git_root`.
-- `find --repo github.com/G-Research-Innovation/shirka` (and `~/Code/shirka`):
+- `find --repo github.com/Example-Org/shirka` (and `~/Code/shirka`):
   **36** main rows (34 in `~/Code/shirka` and its subdirectories, 1
   `shirka-ids`, 1 `shirka-traces`). That is every shirka transcript in
-  `~/.claude/projects`. gamefactorybench: 19 (including `-easy`); overcode:
+  `~/.claude/projects`. private-bench: 19 (including `-easy`); overcode:
   518 (481 checkout, 23 worktrees, 14 `~/Code/overcode-wt`).
 - `cat <shirka session>` gives the same sha256 from the live archive and
   the trial archive.
 
-## Merge recommendation and steps for Mike
+## Merge recommendation and steps for the owner
 
 1. Read the six commits above (each is small and self-contained), merge
    `transcript-archive` into main and install it. **Don't restart the

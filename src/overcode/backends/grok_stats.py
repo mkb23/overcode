@@ -13,7 +13,7 @@ needs across a few files inside one per-session directory:
                               tagged with the owning session id
 
 Two things §3.4 flagged as unconfirmed were determined empirically against a
-real 413-message session (``01a015cb-...`` under the xway project dir) before
+real 413-message session (``01a015cb-...`` under a real project dir) before
 this reader was written, and are recorded here rather than left as a Phase 4
 guess:
 
@@ -167,7 +167,7 @@ class _UpdatesFold:
             return
 
         # `_meta` sits inside `params`, not at the envelope's top level —
-        # confirmed against the real xway session file (413-message,
+        # confirmed against the real session file (413-message,
         # module docstring), which has zero top-level `_meta` keys.
         params = entry.get("params")
         meta = params.get("_meta") if isinstance(params, dict) else None

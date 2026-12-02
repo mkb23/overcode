@@ -1,4 +1,4 @@
-> You are in /Users/mike/.claude/jobs/f6bc7dbe/tmp/probe-codex-trust
+> You are in /Users/user/.claude/jobs/f6bc7dbe/tmp/probe-codex-trust
 
   Do you trust the contents of this directory? Working with untrusted contents comes with higher risk of prompt injection. Trusting the directory allows project-local config, hooks, and exec policies to load.
 

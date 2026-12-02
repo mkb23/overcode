@@ -64,10 +64,10 @@ interrupted - tell the model what to do differently…` marker seen in
 
   Reason: Do you want to allow creating codex_probe_outside_test.txt in your home directory?
 
-  $ touch /Users/mike/codex_probe_outside_test.txt
+  $ touch /Users/user/codex_probe_outside_test.txt
 
 › 1. Yes, proceed (y)
-  2. Yes, and don't ask again for commands that start with `touch /Users/mike/codex_probe_outside_test.txt` (p)
+  2. Yes, and don't ask again for commands that start with `touch /Users/user/codex_probe_outside_test.txt` (p)
   3. No, and tell Codex what to do differently (esc)
 
   Press enter to confirm or esc to cancel

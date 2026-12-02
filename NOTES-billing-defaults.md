@@ -1,6 +1,6 @@
 # billing-defaults: where a new agent's code comes from; collapsing codes into the default
 
-Mike's decisions of 2026-10-20 (task brief): a setting for a new root
+Owner decisions of 2026-10-20 (task brief): a setting for a new root
 agent's billing code (`name` | `folder` | `default`), and safe bulk
 collapsing of codes into the default code, with undo.
 

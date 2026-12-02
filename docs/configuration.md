@@ -1589,7 +1589,7 @@ If your organization uses a corporate gateway for API access, configure the summ
 
 ```yaml
 summarizer:
-  api_url: https://internal-gateway.corp.com/openai/v1/chat/completions
+  api_url: https://aigw.example.com/openai/v1/chat/completions
   model: gpt-4o-mini
   api_key_var: CORP_API_KEY
 ```
