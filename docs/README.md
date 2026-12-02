@@ -12,6 +12,7 @@ Welcome to the overcode documentation. Overcode is a TUI supervisor for managing
 | [Configuration](configuration.md) | Config file, environment variables, and presets |
 | [Advanced Features](advanced-features.md) | Sleep mode, remote monitoring, and more |
 | [Child Agents](children.md) | Parent/child trees, reports, oversight presets, budgets, and when to use a child instead of a subagent |
+| [Experiment Billing](experiment-billing.md) | The local spend gateway: evals metered per agent and subagent, rentals with `spend record`, the EXT column |
 | [Skill Profiles](skill-profiles.md) | Named sets of skills switched on per agent, instead of always on |
 | [Agent Backends](backends.md) | Running opencode/Codex/Grok agents; support matrix and flag mapping |
 | [Claude Session Files](claude-session-files.md) | How token counting and cost estimation works internally |

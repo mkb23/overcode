@@ -103,6 +103,14 @@ billing:
   new_agent_code: name            # a new agent's code: name | folder | default
   default_code: general           # the code `default` bills to; collapse folds codes into it
   codes: []                       # the TUI's Space shortlist, e.g. [client-a, client-b, internal]
+  gateway:                        # the spend gateway; see experiment-billing.md
+    url: http://127.0.0.1:8787      # its admin API (overcode gateway serve)
+    admin_key_env: OVERCODE_GATEWAY_KEY
+    env:                            # set in every agent and job ({token}: the agent's)
+      OPENAI_BASE_URL: http://127.0.0.1:8787/v1
+      OPENAI_API_KEY: "{token}"
+    sync_seconds: 30
+    skip_backends: [codex, opencode, opencode2, hermes, grok]   # get only OVERCODE_GATEWAY_TOKEN
 
 # Naming advice, the optional naming rules and auto-naming; see "Naming" below
 naming:
