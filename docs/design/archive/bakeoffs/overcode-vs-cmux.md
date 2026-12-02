@@ -1,5 +1,7 @@
 # Overcode vs cmux: Feature Bakeoff
 
+> **Historical** (archived 2026-12-02). Competitive analysis from spring 2026; the tools compared and overcode itself have changed since. Kept for context, not as a plan.
+
 ## Overview
 
 | | **cmux** | **Overcode** |

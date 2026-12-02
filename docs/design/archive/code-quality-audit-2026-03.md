@@ -1,5 +1,7 @@
 # Overcode Code Quality Audit
 
+> **Historical** (archived 2026-12-02). Code-quality audit tracked from March to August 2026 (it used to live at the repo root as `AUDIT.md`). Superseded by [quality-review-2026-10.md](quality-review-2026-10.md).
+
 **Date:** 2026-03-11
 **Scope:** All `.py` files in `src/overcode/`, `src/overcode/cli/`, `src/overcode/tui_actions/`, `src/overcode/tui_widgets/`
 **Issues found:** 213 (74 active, 109 completed, 27 deferred, 3 informational)

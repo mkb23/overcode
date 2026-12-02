@@ -1,5 +1,7 @@
 # Zellij vs Tmux: Bakeoff for Overcode
 
+> **Historical** (archived 2026-12-02). Competitive analysis from spring 2026; the tools compared and overcode itself have changed since. Kept for context, not as a plan.
+
 ## Executive Summary
 
 We investigated whether overcode could swap tmux for zellij as its terminal multiplexer backend. The short answer: **not yet, but the architecture supports it when zellij matures.**

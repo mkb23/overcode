@@ -1,5 +1,7 @@
 # opencode stats reader performance (#476)
 
+> **Historical** (archived 2026-12-02). Performance investigation for #476, implemented in 0.5.4. The current readers are described in [backends.md](../../backends.md).
+
 **Status:** Implemented in 0.5.4
 **Date:** September 2026
 **Scope:** `backends/opencode_stats.py`, `backends/opencode2_stats.py`, the TUI's

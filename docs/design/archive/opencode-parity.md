@@ -1,5 +1,7 @@
 # opencode parity audit (0.6.0)
 
+> **Historical** (archived 2026-12-02). Parity audit for 0.6.0; line references are as of that release. Current support matrix: [backends.md](../../backends.md).
+
 One goal of 0.6.0 is to make opencode as well supported as Claude Code. This
 audit compares **Claude Code**, **opencode (v1, verified at 1.18.19 / 1.18.29)** and
 **opencode2 (the 2.0 preview, verified at v0.0.0-dev-19272 / dev-19742)** across

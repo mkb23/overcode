@@ -1,5 +1,7 @@
 # Budget columns: how they work, and how intuitive they are
 
+> **Historical** (archived 2026-12-02). Review of the budget columns from 2026-11-25. Current behaviour is documented in [tui-guide.md](../../tui-guide.md) and [configuration.md](../../configuration.md).
+
 Review, 2026-11-25 (branch `billing-experiments`), asked for by the owner with
 the EVAL column. Findings 1 and 2 are bugs, reproduced against a temp state
 dir; the rest are about how readable the columns are.

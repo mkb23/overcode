@@ -1,5 +1,7 @@
 # TUI Refactoring Plan
 
+> **Historical** (archived 2026-12-02). Executed refactoring plan (the TUI's widgets now live in `src/overcode/tui_widgets/`). Current architecture: [architecture.md](../../architecture.md).
+
 ## Current State
 
 - **File size**: 3,532 lines

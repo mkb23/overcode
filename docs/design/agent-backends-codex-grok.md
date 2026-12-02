@@ -9,7 +9,7 @@
 > **Shipped, 0.5.1.** All five phases plus the opencode Ancillary item
 > landed. User-facing documentation is `docs/backends.md`; the architecture
 > write-up is `docs/architecture.md` (§Agent Backends); release notes are
-> `docs/release-notes-0.5.1.md`. Where reality diverged from this plan, the
+> `docs/releases/release-notes-0.5.1.md`. Where reality diverged from this plan, the
 > phase sections and Appendices A/B below carry dated notes and remain the
 > authority on codex's and grok's actual behaviour. The headline
 > divergences, collected from each phase's own shipped-notes:
@@ -943,8 +943,8 @@ subset, dashes elsewhere; suite green.
    badges distinct; new-agent modal cycles all four; supervisor context lines
    name each backend; `overcode send approve/reject` resolves per backend.
 4. Update this doc's status header to Shipped + divergence notes (the
-   opencode doc's convention); release notes `docs/release-notes-0.5.1.md`;
-   `AUDIT.md` entry; bump `pyproject.toml` to 0.5.1.
+   opencode doc's convention); release notes `docs/releases/release-notes-0.5.1.md`;
+   `AUDIT.md` (now `archive/code-quality-audit-2026-03.md`) entry; bump `pyproject.toml` to 0.5.1.
 5. E2e: one mixed-fleet scenario with all four mocks alive in one dashboard.
 
 **Acceptance:** suite + e2e green; docs tables complete and each ✅ traceable
@@ -1221,7 +1221,7 @@ none touching the launch/status/stats seam itself:
    `build_command()` emits `--session-id` alongside `--resume
    --fork-session` for forks specifically (never for a plain resume) —
    Claude forks get the same eager-binding treatment grok already had, no
-   discovery needed. See `docs/release-notes-0.5.1.md`'s Fixes section and
+   discovery needed. See `docs/releases/release-notes-0.5.1.md`'s Fixes section and
    `tests/unit/test_launcher.py::TestForkSessionIdPrescriptionByBackend`.
 5. **Issue #469 — opencode context-window metadata.** Two independent bugs
    in the same code path: (a) `history_reader.model_context_window()`

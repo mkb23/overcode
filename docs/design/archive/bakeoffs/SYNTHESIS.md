@@ -1,5 +1,7 @@
 # Competitive Landscape Synthesis: Overcode Position & Strategic Direction
 
+> **Historical** (archived 2026-12-02). Competitive analysis from spring 2026; the tools compared and overcode itself have changed since. Kept for context, not as a plan.
+
 **Date:** 2026-04-28 (updated to include Bobbit)
 **Scope:** 12 tools analyzed (dmux, Claude Squad, GasTown, Composio, Kagan, Superset, cmux, Bernstein, CCManager, Vibe Kanban, Orca, Bobbit)
 **Total analysis:** ~370KB across 12 detailed bakeoffs

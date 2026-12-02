@@ -1,5 +1,7 @@
 # Overcode scaling cliffs: systematic audit of the monitor TUI and daemon
 
+> **Historical** (archived 2026-12-02). Scaling audit of 0.5.4 (2026-09-22); line references are as of that tree. The [0.6 engine](../../engine-0.6.md) supersedes the architecture it measured.
+
 *Working tree of 2026-09-22 (0.5.4 plus uncommitted). Readable edition: the HTML artifact of the same name. Raw record: `scaling-audit-2026-09-22-sites.json` beside this file.*
 
 ## Summary

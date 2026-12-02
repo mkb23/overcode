@@ -1,5 +1,7 @@
 # ACP (Agent Client Protocol) Integration Analysis for Overcode
 
+> **Historical** (archived 2026-12-02). Investigation from March 2026; no ACP integration was built. Current backend design: [agent-agnostic-backends-opencode.md](../agent-agnostic-backends-opencode.md); user docs: [backends.md](../../backends.md).
+
 **Document Type:** Technical Design Analysis
 **Date:** March 2026
 **Status:** Reference / Investigation
@@ -464,7 +466,7 @@ The Claude Agent SDK (Python/TypeScript) supports:
 - [Claude Agent SDK Documentation](https://platform.claude.com/docs/en/agent-sdk/overview)
 - [Zed Agent Client Protocol](https://zed.dev/acp)
 - [Agent Client Protocol GitHub](https://github.com/agentclientprotocol/agent-client-protocol)
-- [Overcode Architecture Doc](../architecture.md)
+- [Overcode Architecture Doc](../../architecture.md)
 
 ---
 

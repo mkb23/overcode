@@ -1,5 +1,7 @@
 # Code quality review, October 2026
 
+> **Historical** (archived 2026-12-02). Code-quality review of release/0.6.0 (October 2026); line numbers are as of that commit. Re-measure with `make metrics` and `make coverage`.
+
 A review of release/0.6.0 at 7288967 (2026-10-10). It covers four areas,
 each read in depth: the daemon and engine, the TUI, backends and status
 detection, and the CLI with sessions, the launcher and the test suite. It

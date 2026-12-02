@@ -1,5 +1,7 @@
 # Overcode UX Performance Analysis
 
+> **Historical** (archived 2026-12-02). Performance analysis from March 2026. Superseded by the [2026-09 scaling audit](scaling-audit-2026-09-22/scaling-audit-2026-09-22.md) and the [engine design](../engine-0.6.md).
+
 **Date:** 2026-03-09
 **Method:** 5 parallel research agents exploring the full codebase (TUI, daemon, data structures, web API, CLI)
 **Context:** Power users running overcode for weeks/months notice degradation as session counts grow and data accumulates

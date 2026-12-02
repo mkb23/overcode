@@ -1,86 +1,60 @@
 # Overcode Design Documents
 
-This directory contains technical design documents, architecture analysis, and implementation roadmaps. These are **not user-facing documentation** — see `/docs/` for user guides.
+Design documents for contributors. These are **not user documentation**:
+for how to use overcode, see the [docs index](../README.md). When a design
+doc and the code or user docs disagree, the code and user docs win; most
+docs here carry an "as built" or status note saying how far they were
+followed.
 
-## Documents
+## Current designs (the code implements these)
 
-### ACP Integration Analysis
-- **File:** `acp-agent-integration-analysis.md`
-- **Status:** Reference / Investigation
-- **Date:** March 2026
-- **Summary:** Comprehensive analysis of feasibility for integrating Agent Client Protocol (ACP) for monitoring and controlling Claude Code agents via overcode. Evaluates three approaches (sister protocol only, ACP extensions, hybrid) and recommends a hybrid approach.
-- **Audience:** Contributors, architects, anyone considering remote agent monitoring integration
-- **Key Finding:** ACP covers ~25-30% of overcode features; recommend hybrid model (sister protocol for control, ACP for observability)
+| Doc | Status | What it covers |
+|-----|--------|----------------|
+| [engine-0.6.md](engine-0.6.md) | Accepted for 0.6.0, built | The engine: the daemon computes every agent's view once and the TUI renders it. Read this before touching the TUI or daemon |
+| [agent-agnostic-backends-opencode.md](agent-agnostic-backends-opencode.md) | Implemented (0.5.0) | The `AgentBackend` seam and the opencode backend. Appendix A records opencode's verified behaviour |
+| [agent-backends-codex-grok.md](agent-backends-codex-grok.md) | Implemented (0.5.1) | The Codex and Grok backends on that seam, with verified CLI behaviour |
+| [agent-backend-hermes.md](agent-backend-hermes.md) | Implemented (#475) | The Hermes backend and the seam changes it needed |
+| [auto-naming.md](auto-naming.md) | Mostly built (#542) | Giving agents good names without restarting them; owner decisions at the end |
+| [billing-code-ids.md](billing-code-ids.md) | Built | Billing codes as ids with renamable names |
+| [experiment-billing.md](experiment-billing.md) | Built | The spend gateway contract, sub-tokens and the budget tree (user guide: [../experiment-billing.md](../experiment-billing.md)) |
+| [background-shell-classification.md](background-shell-classification.md) | Implemented (#515) | Telling services, batch work and watchers apart among an agent's background shells |
+| [e2e-devcontainer-testing.md](e2e-devcontainer-testing.md) | Built | The containerized end-to-end test tiers (`scripts/e2e.sh`, `make e2e`) |
+| [483-484/](483-484/00_overview.md) | Built | The usage log, the learning journey (#483) and the overagent window (#484), in five parts |
 
-### Agent Observability for 0.6.1 (proposal)
-- **File:** `agent-observability-0.6.1.md` (captures in `spike-agent-types/captures/`)
-- **Status:** Proposal / Not implemented
-- **Date:** October 2026
-- **Summary:** Spike on Claude Code 2.1.300: what subagents (fg/bg/fork), workflows, teammates, background sessions and other sessions expose, verified with real runs. Proposes virtual rows under a parent and adopted background-session rows, a 👥 rollup and expandable workflow/phase groups for swarms, density timeline rows, and a spend fix: dedupe by message.id, include workflow transcripts.
-- **Audience:** Contributors
+## Proposals (partly built or open)
 
-### Background Shell Classification (proposal)
-- **File:** `background-shell-classification.md`
-- **Status:** Proposal / Not implemented
-- **Date:** October 2026
-- **Summary:** Telling an agent's background shells apart: services (never finish, don't wake the agent), batch work (finishes and wakes it) and watchers (fire on a condition; stuck once their target has ended). Proposes reading live shells from the process table, a rules → runtime signals → target liveness → cached LLM classifier pipeline, and `overcode jobs wait` so watchers can't outlive their target. Issue #515; builds on #507.
-- **Audience:** Contributors
+| Doc | Status | What it covers |
+|-----|--------|----------------|
+| [agent-observability-0.6.1.md](agent-observability-0.6.1.md) | Proposal, partly built | Subagents, workflows, teammates and background sessions as rows; spend dedup. Raw captures in [spike-agent-types/](spike-agent-types/) |
+| [cost-model-0.6.1.md](cost-model-0.6.1.md) | Proposal, partly built | What each dollar figure means on Bedrock, the API and subscriptions, and reconciling against the real bill |
+| [model-alias-resolution.md](model-alias-resolution.md) | Proposal, not implemented | Mapping unrecognised model ids (gateway aliases, internal names) onto the bundled catalog |
 
-### Model Alias Resolution (proposal)
-- **File:** `model-alias-resolution.md`
-- **Status:** Proposal / Not implemented
-- **Date:** September 2026
-- **Summary:** How to map model ids overcode doesn't recognise — internal naming conventions, gateway aliases — onto the bundled models.dev catalog: a deterministic alias file first, then an opt-in LLM-assisted resolver that writes confident matches back to that file. Follow-on to #473.
-- **Audience:** Contributors; users behind corporate gateways with their own model names
+## Archive (historical records)
 
-### opencode stats reader performance (#476)
-- **File:** `opencode-stats-reader-performance.md`
-- **Status:** Implemented in 0.5.4
-- **Date:** September 2026
-- **Summary:** Profiling of the opencode/opencode2 stats readers' message scan against a generated 2.3 GB store, why the proposed 60 s TTL cache was declined, and the fix: per-conversation index probes plus a per-row parse cache (opencode2 `get_stats` at eight owned conversations 254 ms → 9.6 ms).
-- **Audience:** Contributors touching the backend stats readers or the TUI's polling
+[archive/](archive/) holds design records and audits that are no longer the
+plan. Each starts with a "Historical" line saying what superseded it.
 
----
+| Doc | What it was |
+|-----|-------------|
+| [code-quality-audit-2026-03.md](archive/code-quality-audit-2026-03.md) | Code-quality audit, March to August 2026 (was `AUDIT.md`) |
+| [quality-review-2026-10.md](archive/quality-review-2026-10.md) | Code-quality review of release/0.6.0, with metrics |
+| [ux-performance-analysis-2026-03-09.md](archive/ux-performance-analysis-2026-03-09.md) | Early performance analysis |
+| [scaling-audit-2026-09-22/](archive/scaling-audit-2026-09-22/scaling-audit-2026-09-22.md) | Scaling audit of 0.5.4 (markdown, HTML edition and raw sites JSON) |
+| [opencode-stats-reader-performance.md](archive/opencode-stats-reader-performance.md) | opencode stats reader profiling and fix (#476, 0.5.4) |
+| [opencode-parity.md](archive/opencode-parity.md) | opencode parity audit for 0.6.0 |
+| [budget-columns-review.md](archive/budget-columns-review.md) | Review of the budget columns (2026-11) |
+| [acp-agent-integration-analysis.md](archive/acp-agent-integration-analysis.md) | Agent Client Protocol investigation (not built) |
+| [tui-refactoring-plan.md](archive/tui-refactoring-plan.md) | Executed plan to split the TUI into widgets |
+| [bakeoffs/](archive/bakeoffs/README.md) | Competitive comparisons with other agent orchestrators |
 
-## Contributing Design Docs
+## Adding a design doc
 
-When adding new design documentation:
-
-1. **Use clear structure:**
-   - Executive summary at top
-   - Background/context
-   - Analysis/findings
-   - Recommendations with effort estimates
-   - Open questions
-   - References
-
-2. **Document assumptions and constraints**
-   - Why are we considering this?
-   - What are the non-negotiables?
-   - What's the timeline?
-
-3. **Include comparisons**
-   - Matrix tables showing trade-offs
-   - Effort estimates (in weeks/months)
-   - Risk assessment
-
-4. **Add to this README**
-   - Brief summary
-   - Link to document
-   - Date and status
-
-5. **Keep user docs separate**
-   - User guides → `/docs/`
-   - Design docs → `/docs/design/`
-
----
-
-## Related Documentation
-
-- **User Guides:** See `/docs/` for getting started, configuration, CLI reference
-- **Architecture Overview:** `/docs/architecture.md` (high-level system design)
-- **Performance Analysis:** `/docs/ux-performance-analysis-2026-03-09.md`
-
----
-
-**Last updated:** March 19, 2026
+- Start with a status line (proposal, accepted, built) and a date.
+- Say why, what was decided and what was rejected; keep evidence (file:line,
+  captured output) next to claims.
+- When it is built, add an "as built" section for where reality differed.
+- When it stops being the plan, move it to `archive/` with a "Historical"
+  line naming what superseded it, and update this index.
+- Use placeholders in captures and examples (`/home/user`, `user@host`,
+  `example.com`); `tests/unit/test_privacy_check.py` fails on real home
+  paths and secret-shaped strings.
