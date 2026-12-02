@@ -142,6 +142,7 @@ class GatewaySupervisor:
         self.failures = 0
         self.next_start = 0.0
         self.restarts = 0
+        self.starts = 0
         self.last_exit: Optional[dict] = None
 
     @property
@@ -196,8 +197,8 @@ class GatewaySupervisor:
                     self.stopper(self.adopted)
                     self.adopted = None
                     self.next_start = now
-                else:
-                    return
+                    self._save()
+                return  # the next tick starts ours once its lock is free
             else:
                 self.adopted = None
         if serve_lock_held(self.state_dir):
@@ -218,8 +219,9 @@ class GatewaySupervisor:
             self.log.warn(f"Spend gateway could not start: {e}")
             self._save()
             return
-        if self.started_at:
+        if self.starts:
             self.restarts += 1
+        self.starts += 1
         self.started_at = now
         self.fingerprint = fingerprint
         self.log.info(f"Spend gateway started (pid {self.proc.pid})")
