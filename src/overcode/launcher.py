@@ -481,8 +481,12 @@ class AgentLauncher(AgentIOMixin, RenameMixin, AgentLifecycleMixin):
             return f"{env_prefix} {shlex.quote(spec.wrapper)} {shlex.join(agent_cmd)}{prompt_arg}"
         elif agent_cmd[:1] == ["exec"]:
             # The shell backend's `exec <shell>`: `exec` is a shell builtin,
-            # so it goes in front (`env … exec bash` fails: env runs programs)
-            return f"exec {env_prefix} {shlex.join(agent_cmd[1:])}{prompt_arg}"
+            # and `env … exec bash` fails (env runs programs). In front of
+            # `env -u …` it execs env; after bare assignments they apply to it.
+            target = f"{shlex.join(agent_cmd[1:])}{prompt_arg}"
+            if env_prefix.startswith("env "):
+                return f"exec {env_prefix} {target}"
+            return f"{env_prefix} exec {target}".lstrip()
         else:
             return f"{env_prefix} {shlex.join(agent_cmd)}{prompt_arg}"
 
