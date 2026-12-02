@@ -148,6 +148,12 @@ class SessionDaemonState:
     # sims it ran (external_spend; gateway-metered or recorded). Not inside
     # estimated_cost_usd; the budget counts both. Holds still between syncs.
     external_cost_usd: float = 0.0
+    # Its split (ext_spend_view): by category, its subagents' sub-tokens vs
+    # its own token (direct), and who probably spent the direct part
+    external_by_category: Dict[str, float] = field(default_factory=dict)
+    external_subs_usd: float = 0.0
+    external_direct_usd: float = 0.0
+    external_direct_hint: Optional[str] = None
     subtree_cost_usd: float = 0.0  # self + all descendants, evals included (0 = leaf)
     # The trip counter (trip.trip_view): spend since the agent's trip was
     # reset, {"reset_at", TRIP_FIELDS..., "pp7d"?}; None if never reset.

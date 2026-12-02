@@ -128,6 +128,7 @@ def render_header_cells(
     column_widths: Optional["List[int]"] = None,
     sort_column: Optional[str] = None,
     sort_descending: bool = False,
+    fleet=None,
 ) -> "Text":
     """Render a column header row using short header labels.
 
@@ -149,7 +150,8 @@ def render_header_cells(
         if column_filter is not None:
             if not column_filter(col):
                 continue
-        header = " " + col.header if col.header else ""
+        label = col.header_of(fleet) if col.header_of is not None and fleet is not None else col.header
+        header = " " + label if label else ""
         style = "dim"
         if col.id == sort_column:
             header = (header or " ") + ("▼" if sort_descending else "▲")

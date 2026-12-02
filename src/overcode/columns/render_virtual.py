@@ -258,6 +258,30 @@ def render_virtual_cost(ctx: ColumnContext) -> ColumnOutput:
     return [(f" {format_cost(cost):>6}", "bold orange1")]
 
 
+def render_virtual_ext(ctx: ColumnContext) -> ColumnOutput:
+    """A subagent's (or a group's) external spend: its sub-tokens' usage."""
+    value = _lit_row(ctx).get("ext_usd")
+    if not value:
+        return None
+    return [(f"{'+' + format_cost(value):>7}", "bold orange1")]
+
+
+def render_virtual_ext_slot(slot: int):
+    def render(ctx: ColumnContext) -> ColumnOutput:
+        cats = ctx.fleet.ext_categories if ctx.fleet is not None else ()
+        by = _lit_row(ctx).get("ext_by") or {}
+        value = by.get(cats[slot]) if slot < len(cats) else None
+        return [(f"{'+' + format_cost(value):>7}", "bold orange1")] if value else None
+    return render
+
+
+def render_virtual_ext_more(ctx: ColumnContext) -> ColumnOutput:
+    by = _lit_row(ctx).get("ext_by") or {}
+    folded = ctx.fleet.ext_folded if ctx.fleet is not None else ()
+    value = sum(by.get(c, 0.0) for c in folded)
+    return [(f"{'+' + format_cost(value):>7}", "bold orange1")] if value else None
+
+
 def render_virtual_expand(ctx: ColumnContext) -> ColumnOutput:
     """The highlight's arrow, as on the focused agent's row."""
     return [("→ " if ctx.has_focus else "  ", ctx.status_color or "bold")]

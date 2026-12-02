@@ -58,8 +58,16 @@ class SessionStats:
     # subagent a sub-token named, and its direct gateway spend's times
     # ([minute epoch, usd], for the "probably <subagent>" hint)
     external_by_category: Dict[str, float] = field(default_factory=dict)
-    external_by_sub: Dict[str, float] = field(default_factory=dict)
+    external_by_sub: Dict[str, Dict[str, float]] = field(default_factory=dict)  # {sub: {category: usd}}
     external_direct_times: List[list] = field(default_factory=list)
+    external_direct_usd: float = 0.0
+    # The part the spend gateway metered (its own and its sub-tokens'): what
+    # the allowance push's limit is counted against, as the gateway counts
+    external_gateway_usd: float = 0.0
+    # View only (the engine's, ext_spend_view; never written to sessions.json
+    # by the daemon): its subagents' sub-token total and the direct hint
+    external_subs_usd: float = 0.0
+    external_direct_hint: Optional[str] = None
 
     # State tracking
     current_state: str = "running"  # running, waiting_user, waiting_approval, waiting_heartbeat

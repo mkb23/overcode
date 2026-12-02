@@ -57,6 +57,7 @@ class SwarmPublisher:
         files: Optional[SwarmFiles] = None,
         clock: Callable[[], float] = time.time,
         quota_of: Optional[Callable[[dict], Optional[float]]] = None,
+        ext_by_sub: Optional[Callable[[str], Optional[dict]]] = None,
     ) -> None:
         self.swarm_state = swarm_state          # agent name -> hook state (or None)
         self.conversations = conversations      # agent id -> spend per conversation
@@ -64,6 +65,7 @@ class SwarmPublisher:
         self.files = files if files is not None else SwarmFiles()
         self.clock = clock
         self.quota_of = quota_of                # spend entries -> weekly quota points
+        self.ext_by_sub = ext_by_sub            # agent id -> external spend per sub-token
         self.subscribed: frozenset = frozenset()
         self.deadline: Optional[float] = None
         self.builds = 0  # parents built (tests: count the work)
@@ -93,7 +95,9 @@ class SwarmPublisher:
             details = self.files.details(sw.get("transcript"))
             rows, deadline = swarm.virtual_rows(sid, hook_state, now, keep, details,
                                                 self.conversations(sid),
-                                                quota_of=self.quota_of)
+                                                quota_of=self.quota_of,
+                                                ext_by_sub=(self.ext_by_sub(sid)
+                                                            if self.ext_by_sub else None))
             self.builds += 1
             out.update(rows)
             journals |= details.journal_paths

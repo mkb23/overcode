@@ -69,6 +69,11 @@ def _now_stamp() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
 
 
+def _usd(value: float) -> str:
+    """Dollars to the cent, or to the micro-dollar under a cent (a few eval calls)."""
+    return f"{value:.2f}" if value >= 0.01 else f"{value:.6f}"
+
+
 def usage_of(usage: dict) -> Optional[dict]:
     """A response's ``usage`` (chat, responses or embeddings) as overcode's token fields."""
     if not isinstance(usage, dict):
@@ -203,7 +208,7 @@ class GatewayState:
                         "agent_id": entry.get("agent_id"), "agent_name": name,
                         "limit_usd": float(limit), "metered_usd": round(spent, 6),
                         "message": f"overcode: agent '{name}' is out of budget "
-                                   f"(${spent:.4f} of ${float(limit):.4f} through the gateway, "
+                                   f"(${_usd(spent)} of ${_usd(float(limit))} through the gateway, "
                                    f"budgets up its tree counted). Stop, or ask for more budget."}}
             return 200, None
 

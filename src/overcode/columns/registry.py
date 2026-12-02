@@ -12,6 +12,7 @@ from .hover import (
     hover_available_skills,
     hover_child_count,
     hover_eval_cost,
+    hover_virtual_ext,
     hover_loaded_skills,
     hover_permission_mode,
     hover_quota,
@@ -111,6 +112,9 @@ from .render_virtual import (
     render_virtual_alert,
     hover_virtual_name,
     render_virtual_cost,
+    render_virtual_ext,
+    render_virtual_ext_more,
+    render_virtual_ext_slot,
     render_virtual_expand,
     render_virtual_billing,
     render_virtual_kind,
@@ -143,6 +147,10 @@ from .render_usage import (
     render_cost,
     render_eval_cost,
     render_eval_cost_plain,
+    render_ext_more,
+    render_ext_slot,
+    ext_more_header,
+    ext_slot_header,
     render_cost_plain,
     render_joules,
     quota_pp,
@@ -473,13 +481,70 @@ SUMMARY_COLUMNS: List[SummaryColumn] = [
                   sort_desc=True, hover=hover_spend,
                   virtual_render=render_virtual_cost),
     SummaryColumn(id="eval_cost", group="llm_usage", detail_levels=set(), render=render_eval_cost,
-                  label="Evals", render_plain=render_eval_cost_plain,
+                  label="External", render_plain=render_eval_cost_plain,
                   visible=lambda ctx: ctx.fleet.any_has_eval_cost, placeholder_width=7,
-                  header="EVAL", name="Eval Spend",
-                  description="What its evals and sims cost (the spend gateway, or overcode "
-                              "spend record): on top of $, and counted with it against the budget",
+                  header="EXT", name="External Spend",
+                  description="Spend outside its conversation (gateway evals, spend record): "
+                              "on top of $, counted against the budget",
                   sort_key=lambda ctx: eval_cost_of(ctx.session) or None,
-                  sort_desc=True, hover=hover_eval_cost),
+                  sort_desc=True, hover=hover_eval_cost, replaced_by="ext_split",
+                  virtual_render=render_virtual_ext, virtual_hover=hover_virtual_ext),
+    SummaryColumn(id="ext_split", group="llm_usage", detail_levels=set(), render=render_ext_slot(0),
+                  label="External (1)", default_off=True, requires="eval_cost",
+                  visible=lambda ctx: len(ctx.fleet.ext_categories) > 0, placeholder_width=7,
+                  header="EXT1", header_of=ext_slot_header(0), name="Expand external spend",
+                  description="EXT as a column per category (llm, compute...), up to 6, "
+                              "the rest in +N",
+                  sort_key=lambda ctx: _ext_slot_value(ctx, 0),
+                  sort_desc=True, hover=hover_eval_cost,
+                  virtual_render=render_virtual_ext_slot(0), virtual_hover=hover_virtual_ext),
+    SummaryColumn(id="ext_cat_2", group="llm_usage", detail_levels=set(),
+                  render=render_ext_slot(1), label="External (2)", follows="ext_split",
+                  visible=lambda ctx: len(ctx.fleet.ext_categories) > 1, placeholder_width=7,
+                  header="EXT2", header_of=ext_slot_header(1), name="External spend (2)",
+                  description="One category of expanded EXT (Expand external spend)",
+                  sort_key=lambda ctx: _ext_slot_value(ctx, 1), sort_desc=True,
+                  hover=hover_eval_cost, virtual_render=render_virtual_ext_slot(1),
+                  virtual_hover=hover_virtual_ext),
+    SummaryColumn(id="ext_cat_3", group="llm_usage", detail_levels=set(),
+                  render=render_ext_slot(2), label="External (3)", follows="ext_split",
+                  visible=lambda ctx: len(ctx.fleet.ext_categories) > 2, placeholder_width=7,
+                  header="EXT3", header_of=ext_slot_header(2), name="External spend (3)",
+                  description="One category of expanded EXT (Expand external spend)",
+                  sort_key=lambda ctx: _ext_slot_value(ctx, 2), sort_desc=True,
+                  hover=hover_eval_cost, virtual_render=render_virtual_ext_slot(2),
+                  virtual_hover=hover_virtual_ext),
+    SummaryColumn(id="ext_cat_4", group="llm_usage", detail_levels=set(),
+                  render=render_ext_slot(3), label="External (4)", follows="ext_split",
+                  visible=lambda ctx: len(ctx.fleet.ext_categories) > 3, placeholder_width=7,
+                  header="EXT4", header_of=ext_slot_header(3), name="External spend (4)",
+                  description="One category of expanded EXT (Expand external spend)",
+                  sort_key=lambda ctx: _ext_slot_value(ctx, 3), sort_desc=True,
+                  hover=hover_eval_cost, virtual_render=render_virtual_ext_slot(3),
+                  virtual_hover=hover_virtual_ext),
+    SummaryColumn(id="ext_cat_5", group="llm_usage", detail_levels=set(),
+                  render=render_ext_slot(4), label="External (5)", follows="ext_split",
+                  visible=lambda ctx: len(ctx.fleet.ext_categories) > 4, placeholder_width=7,
+                  header="EXT5", header_of=ext_slot_header(4), name="External spend (5)",
+                  description="One category of expanded EXT (Expand external spend)",
+                  sort_key=lambda ctx: _ext_slot_value(ctx, 4), sort_desc=True,
+                  hover=hover_eval_cost, virtual_render=render_virtual_ext_slot(4),
+                  virtual_hover=hover_virtual_ext),
+    SummaryColumn(id="ext_cat_6", group="llm_usage", detail_levels=set(),
+                  render=render_ext_slot(5), label="External (6)", follows="ext_split",
+                  visible=lambda ctx: len(ctx.fleet.ext_categories) > 5, placeholder_width=7,
+                  header="EXT6", header_of=ext_slot_header(5), name="External spend (6)",
+                  description="One category of expanded EXT (Expand external spend)",
+                  sort_key=lambda ctx: _ext_slot_value(ctx, 5), sort_desc=True,
+                  hover=hover_eval_cost, virtual_render=render_virtual_ext_slot(5),
+                  virtual_hover=hover_virtual_ext),
+    SummaryColumn(id="ext_cat_more", group="llm_usage", detail_levels=set(),
+                  render=render_ext_more, label="External (more)", follows="ext_split",
+                  visible=lambda ctx: len(ctx.fleet.ext_folded) > 0, placeholder_width=7,
+                  header="+N", header_of=ext_more_header, name="External spend (more)",
+                  description="Expanded EXT: the categories past the sixth, summed",
+                  hover=hover_eval_cost, virtual_render=render_virtual_ext_more,
+                  virtual_hover=hover_virtual_ext),
     SummaryColumn(id="budget", group="llm_usage", detail_levels=set(), render=render_budget,
                   visible=lambda ctx: ctx.fleet.any_has_budget, placeholder_width=7,
                   header="BDG", name="Budget",
@@ -738,6 +803,26 @@ def migrate_column_overrides(overrides: dict) -> dict:
     return out
 
 
+def _ext_slot_value(ctx: ColumnContext, slot: int):
+    from .context import ext_by_category_of
+    cats = ctx.fleet.ext_categories
+    return ext_by_category_of(ctx.session).get(cats[slot]) if slot < len(cats) else None
+
+
+def _own_visible(col: SummaryColumn, level: str, overrides: dict,
+                 uniform: Optional[dict] = None) -> bool:
+    base = (False if col.default_off
+            else True if level == "full" else level in col.detail_levels)
+    if col.locked:
+        return base
+    col_override = overrides.get(col.id)
+    if col_override is not None:
+        return col_override
+    if uniform and col.id in uniform:
+        return False
+    return base
+
+
 def resolve_column_visible(col: SummaryColumn, level: str, overrides: dict,
                            uniform: Optional[dict] = None) -> bool:
     """Determine if a column is visible at a given level with user overrides.
@@ -747,16 +832,24 @@ def resolve_column_visible(col: SummaryColumn, level: str, overrides: dict,
     - a column in ``uniform`` (see uniform_columns) is hidden unless the
       user switched it on explicitly
     - a locked column ignores overrides: a row is not readable without it
+    - ``default_off``: off at every level until switched on; ``follows``:
+      as that column is; ``requires``: only while that column would show;
+      ``replaced_by``: off while that column shows
     """
-    base = True if level == "full" else level in col.detail_levels
-    if col.locked:
-        return base
-    col_override = overrides.get(col.id)
-    if col_override is not None:
-        return col_override
-    if uniform and col.id in uniform:
+    if col.follows:
+        leader = COLUMNS_BY_ID.get(col.follows)
+        return leader is not None and resolve_column_visible(leader, level, overrides, uniform)
+    if not _own_visible(col, level, overrides, uniform):
         return False
-    return base
+    if col.requires:
+        needed = COLUMNS_BY_ID.get(col.requires)
+        if needed is None or not _own_visible(needed, level, overrides, uniform):
+            return False
+    if col.replaced_by:
+        other = COLUMNS_BY_ID.get(col.replaced_by)
+        if other is not None and resolve_column_visible(other, level, overrides, uniform):
+            return False
+    return True
 
 
 def uniform_columns(contexts: "List[ColumnContext]") -> dict:

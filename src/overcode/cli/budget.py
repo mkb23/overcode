@@ -352,7 +352,14 @@ def billing(
     bg_head = "  background" if background else ""
     # Spend outside agents' conversations (evals, sims: external_spend), part of cost
     evals = any(entry.get("runs") for _, entry in rows)
-    ev_head = f"  {'evals':>10}  {'runs':>4}" if evals else ""
+    # ...split by category (llm, compute, storage, other, or an agent's own word)
+    cat_totals: dict = {}
+    for _, entry in rows:
+        for cat, usd in (entry.get("ext_by") or {}).items():
+            cat_totals[cat] = cat_totals.get(cat, 0.0) + usd
+    cats = [c for c in sorted(cat_totals, key=lambda c: (-cat_totals[c], c)) if abs(cat_totals[c]) > 1e-9]
+    ev_head = (f"  {'own':>10}  {'external':>10}" + "".join(f"  {c[:10]:>10}" for c in cats)
+               + f"  {'runs':>4}") if evals else ""
     q_head = f"  {quota['label']:>9}" if quota is not None else ""
     id_head = f"  {'id':<34}" if ids else ""
     print(f"  {'code':<{width}}  {'cost':>10}{ev_head}  {'tokens':>8}{q_head}  {'agents':>6}  running"
@@ -361,8 +368,10 @@ def billing(
         bg_cell = f"  {entry.get('background', 0):>10}" if background else ""
         q_cell = f"  {format_pp(entry.get('quota_pp', 0.0)):>9}" if quota is not None else ""
         id_cell = f"  {code if is_code_id(code) else '(no id)':<34}" if ids else ""
-        ev_cell = (f"  ${entry.get('ext_cost', 0.0):>9.2f}  {entry.get('runs', 0):>4}"
-                   if evals else "")
+        ext = entry.get("ext_cost", 0.0)
+        ev_cell = (f"  ${entry['cost'] - ext:>9.2f}  ${ext:>9.2f}"
+                   + "".join(f"  ${(entry.get('ext_by') or {}).get(c, 0.0):>9.2f}" for c in cats)
+                   + f"  {entry.get('runs', 0):>4}") if evals else ""
         print(f"  {entry['name']:<{width}}  ${entry['cost']:>9.2f}{ev_cell}"
               f"  {format_tokens(entry['tokens']):>8}"
               f"{q_cell}  {entry['agents']:>6}  {entry['running']:>7}{bg_cell}{id_cell}")
@@ -370,12 +379,13 @@ def billing(
         print(f"  {'unattributed':<{width}}  {'':>10}  {'':>8}  {format_pp(quota['unattributed']):>9}")
     total = sum(e["cost"] for _, e in rows)
     q_total = f"  {format_pp(sum(quota['codes'].values())):>9}" if quota is not None else ""
-    ev_total = (f"  ${sum(e.get('ext_cost', 0.0) for _, e in rows):>9.2f}  {'':>4}"
-                if evals else "")
+    ext_total = sum(e.get("ext_cost", 0.0) for _, e in rows)
+    ev_total = (f"  ${total - ext_total:>9.2f}  ${ext_total:>9.2f}"
+                + "".join(f"  ${cat_totals[c]:>9.2f}" for c in cats) + f"  {'':>4}") if evals else ""
     print(f"  {'total':<{width}}  ${total:>9.2f}{ev_total}  {'':>8}{q_total}")
     if evals:
-        rprint("\n  [dim]evals: spend recorded by agents' evals and sims (overcode spend "
-               "record), part of cost; runs: how many[/dim]")
+        rprint("\n  [dim]cost = own (agents' conversations) + external (evals through the "
+               "spend gateway, overcode spend record), split by category; runs: how many[/dim]")
     if quota is not None:
         rprint(f"\n  [dim]{quota['label'].strip()}: predicted points of the weekly subscription "
                f"quota (estimate, model {quota['confidence']}; overcode usage model)[/dim]")

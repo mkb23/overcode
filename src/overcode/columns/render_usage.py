@@ -84,6 +84,45 @@ def render_eval_cost_plain(ctx: ColumnContext) -> Optional[str]:
     return f"+{format_cost(value)}" if value > 0 else None
 
 
+def _ext_cell(value: float, style: str) -> ColumnOutput:
+    return [(f"{'+' + format_cost(value):>{EVAL_W}}", style)]
+
+
+def _ext_placeholder(ctx: ColumnContext) -> ColumnOutput:
+    return [(f"{'-':>{EVAL_W}}", f"dim orange1{ctx.bg}")]
+
+
+def render_ext_slot(slot: int):
+    """The renderer of EXT's ``slot``-th category column (expanded EXT)."""
+    def render(ctx: ColumnContext) -> ColumnOutput:
+        from .context import ext_by_category_of
+        cats = ctx.fleet.ext_categories
+        if slot >= len(cats):
+            return _ext_placeholder(ctx)
+        value = ext_by_category_of(ctx.session).get(cats[slot], 0.0)
+        return _ext_cell(value, budget_style(ctx)) if value > 0 else _ext_placeholder(ctx)
+    return render
+
+
+def render_ext_more(ctx: ColumnContext) -> ColumnOutput:
+    """The folded categories' sum (expanded EXT past its last column)."""
+    from .context import ext_by_category_of
+    by = ext_by_category_of(ctx.session)
+    value = sum(by.get(c, 0.0) for c in ctx.fleet.ext_folded)
+    return _ext_cell(value, budget_style(ctx)) if value > 0 else _ext_placeholder(ctx)
+
+
+def ext_slot_header(slot: int):
+    def header(fleet) -> str:
+        cats = getattr(fleet, "ext_categories", ()) or ()
+        return cats[slot].upper() if slot < len(cats) else f"EXT{slot + 1}"
+    return header
+
+
+def ext_more_header(fleet) -> str:
+    return f"+{len(getattr(fleet, 'ext_folded', ()) or ())}"
+
+
 def render_cost(ctx: ColumnContext) -> ColumnOutput:
     """Dollar cost. The budget colours follow the charged total (own + evals):
     a trip reset never adds budget."""

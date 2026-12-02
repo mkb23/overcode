@@ -283,7 +283,7 @@ class TestCli:
 
         result = runner.invoke(app, ["billing"])
         assert result.exit_code == 0, result.output
-        assert "evals" in result.output and "$     1.50" in result.output
+        assert "external" in result.output and "$     1.50" in result.output
 
         result = runner.invoke(app, ["billing", "show", "exp1", "--json"])
         assert result.exit_code == 0, result.output

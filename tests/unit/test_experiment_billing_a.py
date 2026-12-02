@@ -105,10 +105,21 @@ class TestSubTokens:
 class TestTreeAllowance:
     def test_a_leaf_gets_its_budget_less_its_charged_spend(self, launcher, sm):
         lead = launcher.launch(name="lead", budget_usd=5.0)
-        sm.update_stats(lead.id, estimated_cost_usd=1.0, external_cost_usd=0.5)
+        sm.update_stats(lead.id, estimated_cost_usd=1.0, external_cost_usd=0.5,
+                        external_gateway_usd=0.5)
         (entry,) = allowances(sm)
         # cumulative as the gateway counts: metered so far + room
         assert entry["limit_usd"] == pytest.approx(0.5 + 3.5)
+
+    def test_recorded_spend_shrinks_the_room_not_the_gateways_count(self, launcher, sm):
+        """A rental is charged (less room) but was never metered by the
+        gateway: it must not be added to the limit the gateway compares
+        its own metering with (the demo caught this)."""
+        lead = launcher.launch(name="lead", budget_usd=1.0)
+        sm.update_stats(lead.id, external_cost_usd=1.2, external_gateway_usd=0.2)
+        (entry,) = allowances(sm)
+        assert entry["limit_usd"] == pytest.approx(0.2)  # = what it metered: refused
+        assert entry["metered_usd"] == pytest.approx(0.2)
 
     def test_no_budget_anywhere_is_no_limit(self, launcher, sm):
         launcher.launch(name="lead")
@@ -120,7 +131,7 @@ class TestTreeAllowance:
         sm.update_stats(lead.id, estimated_cost_usd=1.5)
         room = tree_remaining(sm.list_sessions())
         assert room[kid.id] == pytest.approx(0.5)
-        sm.update_stats(kid.id, external_cost_usd=0.5)
+        sm.update_stats(kid.id, external_cost_usd=0.5, external_gateway_usd=0.5)
         room = tree_remaining(sm.list_sessions())
         assert room[kid.id] == pytest.approx(0.0) and room[lead.id] == pytest.approx(0.0)
         by_id = {a["agent_id"]: a for a in allowances(sm)}
@@ -289,7 +300,7 @@ class TestMiscSpend:
         sub = issue_sub(sm.ledger.dir, lead.id, "helper")
         out = json.loads(_record("--usd", "2", "--token", sub).output)
         assert out["agent"] == lead.id
-        assert sm.get_session(lead.id).stats.external_by_sub == {"helper": pytest.approx(2.0)}
+        assert sm.get_session(lead.id).stats.external_by_sub == {"helper": {"other": pytest.approx(2.0)}}
         out = json.loads(_record("--usd", "1", "--code", "misc").output)
         assert out["agent"] is None and out["code_name"] == "misc"
         # an explicit agent wins over the env token
@@ -330,3 +341,31 @@ class TestMiscSpend:
         assert _record("--rate", "1/h", "--agent", "lead").exit_code == 1
         assert _record("--rate", "1/h", "--usd", "1", "--period", "2026-12-02T18:00Z/1h",
                        "--agent", "lead").exit_code == 1
+
+
+class TestSyncAttribution:
+    def test_sub_token_and_direct_events(self, launcher, sm):
+        from overcode.gateway import sync
+        from tests.unit.test_gateway import FakeGateway
+        lead = launcher.launch(name="lead", billing_code="exp1", budget_usd=10.0)
+        sub = issue_sub(sm.ledger.dir, lead.id, "helper")
+        gw = FakeGateway()
+        gw.emit(sub, model="gpt-4o-mini", cost_usd=0.5, input_tokens=10,
+                t="2026-12-02T18:00:30Z", task="wft-1")
+        gw.emit(token_for(sm.ledger.dir, lead.id), model="gpt-4o-mini", cost_usd=0.25,
+                input_tokens=10, t="2026-12-02T18:01:10Z")
+        sync(sm, gw)
+        stats = sm.get_session(lead.id).stats
+        assert stats.external_cost_usd == pytest.approx(0.75)
+        assert stats.external_by_sub == {"helper": {"llm": pytest.approx(0.5)}}
+        assert stats.external_direct_usd == pytest.approx(0.25)
+        minute = datetime(2026, 12, 2, 18, 1, tzinfo=timezone.utc).timestamp()
+        assert stats.external_direct_times == [[minute, pytest.approx(0.25)]]
+        assert stats.external_by_category == {"llm": pytest.approx(0.75)}
+        runs = {r["sid"] for r in sm.ledger.iter_rows() if r.get("external")}
+        assert runs == {f"ext:gw-{lead.id}.helper", f"ext:gw-{lead.id}"}
+        task_rows = [r for r in sm.ledger.iter_rows() if (r.get("source") or {}).get("task")]
+        assert task_rows and task_rows[0]["source"]["task"] == "wft-1"
+        # the push lists the sub-token under its agent
+        (entry,) = gw.pushed
+        assert entry["subs"] == [{"sub": "helper", "token": sub}]

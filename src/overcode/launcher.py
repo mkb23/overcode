@@ -479,6 +479,10 @@ class AgentLauncher(AgentIOMixin, RenameMixin, AgentLifecycleMixin):
             return f"MOCK_SCENARIO={spec.mock_scenario} {env_prefix} python {shlex.join(agent_cmd)}"
         elif spec.wrapper:
             return f"{env_prefix} {shlex.quote(spec.wrapper)} {shlex.join(agent_cmd)}{prompt_arg}"
+        elif agent_cmd[:1] == ["exec"]:
+            # The shell backend's `exec <shell>`: `exec` is a shell builtin,
+            # so it goes in front (`env … exec bash` fails: env runs programs)
+            return f"exec {env_prefix} {shlex.join(agent_cmd[1:])}{prompt_arg}"
         else:
             return f"{env_prefix} {shlex.join(agent_cmd)}{prompt_arg}"
 

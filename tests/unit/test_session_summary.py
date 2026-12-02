@@ -124,12 +124,20 @@ class TestColumnVisible:
     """Tests for SessionSummary.column_visible with per-level overrides."""
 
     def test_full_mode_defaults_visible(self):
-        """In full mode all columns default to visible (no overrides)."""
+        """In full mode all columns default to visible (no overrides), except
+        the expanded-EXT family, which is off until switched on (and then
+        replaces EXT)."""
         from overcode.summary_columns import SUMMARY_COLUMNS
         widget = _make_bare_widget(summary_detail="full")
         widget.column_overrides = {}
+        expanded = {c.id for c in SUMMARY_COLUMNS if c.default_off or c.follows}
+        assert expanded == {"ext_split", "ext_cat_2", "ext_cat_3", "ext_cat_4", "ext_cat_5",
+                            "ext_cat_6", "ext_cat_more"}
         for col in SUMMARY_COLUMNS:
-            assert widget.column_visible(col) is True
+            assert widget.column_visible(col) is (col.id not in expanded)
+        widget.column_overrides = {"ext_split": True}
+        for col in SUMMARY_COLUMNS:
+            assert widget.column_visible(col) is (col.id != "eval_cost"), col.id
 
     def test_full_mode_respects_false_overrides(self):
         """In full mode, explicit False overrides still hide columns."""

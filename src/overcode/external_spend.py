@@ -407,7 +407,8 @@ def record_batch(manager, items, *, now: Optional[datetime] = None,
                     agents[target.agent_id] = agents.get(target.agent_id, 0.0) + cost
                     notes.setdefault(target.agent_id, []).append(
                         (category, item.sub, item.direct,
-                         item.at if item.at is not None else now.timestamp(), cost))
+                         item.at if item.at is not None else now.timestamp(), cost,
+                         bool((item.source or {}).get("gateway"))))
                 if item.key:
                     seen_keys[item.key] = {"k": item.key, "t": stamp(now), "run": run_id,
                                            "cost": round(cost, 6), "code_name": code_name}
@@ -448,12 +449,22 @@ def record_batch(manager, items, *, now: Optional[datetime] = None,
             before = float(stats.get("external_cost_usd", 0.0) or 0.0)
             # The runs' total heals a write a crash lost; never below what it was
             stats["external_cost_usd"] = max(before + cost, totals.get(agent_id, 0.0))
-            for category, sub, direct, at, amount in notes.get(agent_id, ()):
+            for category, sub, direct, at, amount, metered in notes.get(agent_id, ()):
+                if metered:
+                    stats["external_gateway_usd"] = round(
+                        float(stats.get("external_gateway_usd", 0.0) or 0.0) + amount, 6)
                 _bump(stats, "external_by_category", category, amount)
                 if sub:
-                    _bump(stats, "external_by_sub", sub, amount)
+                    by_sub = dict(stats.get("external_by_sub") or {})
+                    mine = by_sub.get(sub)
+                    mine = dict(mine) if isinstance(mine, dict) else {}
+                    mine[category] = round(float(mine.get(category, 0.0) or 0.0) + amount, 6)
+                    by_sub[sub] = mine
+                    stats["external_by_sub"] = by_sub
                 elif direct:
                     _note_direct(stats, at, amount)
+                    stats["external_direct_usd"] = round(
+                        float(stats.get("external_direct_usd", 0.0) or 0.0) + amount, 6)
             txn.dirty = True
         for out in outs:
             tokens = out.pop("_tokens")

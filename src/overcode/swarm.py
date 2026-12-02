@@ -165,7 +165,7 @@ def _result_of(status) -> Optional[str]:
 def _copy(subagents, swarm) -> Tuple[dict, dict]:
     subs = {k: dict(v) for k, v in (subagents or {}).items() if isinstance(v, dict)}
     sw = dict(swarm or {})
-    for key in ("done", "workflows", "teammates", "folded"):
+    for key in ("done", "workflows", "teammates", "folded", "subtokens"):
         if isinstance(sw.get(key), dict):
             sw[key] = {k: (dict(v) if isinstance(v, dict) else v) for k, v in sw[key].items()}
     return subs, sw
@@ -447,6 +447,7 @@ def apply_subagent_event(subagents, swarm, event: str, agent_id: str,
     if event == "SubagentStart":
         agent_type = data.get("agent_type")
         (swarm.get("done") or {}).pop(agent_id, None)  # resumed: counted once
+        _link_subtoken_on_start(swarm, agent_id, now)
         subagents[agent_id] = {
             "type": agent_type,
             "kind": (entry or {}).get("kind") or agent_kind(agent_id, agent_type, swarm),
@@ -503,6 +504,79 @@ def apply_subagent_event(subagents, swarm, event: str, agent_id: str,
     return subagents, swarm
 
 
+# Sub-tokens (experiment billing): a gateway sub-token the parent put in an
+# Agent call's prompt (``overcode spend token --sub``). ``swarm["subtokens"]``
+# maps its label to the call and, once known, the subagent it started:
+# ``{label: {"call": tool_use_id, "t": when, "agent": agent id}}``. The
+# subagent's own eval spend (``stats.external_by_sub``) shows on its row.
+SUBTOKENS_KEEP = 100
+# A SubagentStart this soon after an Agent call that carried a sub-token
+# takes that sub-token (the call's response confirms it later)
+SUBTOKEN_LINK_SECONDS = 120.0
+_SUBTOKEN = re.compile(r"\bocg_[A-Za-z0-9_-]+\.([a-z0-9][a-z0-9_-]{0,39})\.[0-9a-f]{32}\b")
+
+
+def subtoken_labels(text) -> list:
+    """The sub-token labels in a prompt (agent tokens, without a label, are not counted)."""
+    if not isinstance(text, str) or "ocg_" not in text:
+        return []
+    seen = []
+    for label in _SUBTOKEN.findall(text):
+        if label not in seen:
+            seen.append(label)
+    return seen
+
+
+def _note_subtoken_call(swarm: dict, tool_input, call_id, now: float) -> None:
+    labels = subtoken_labels((tool_input or {}).get("prompt") if isinstance(tool_input, dict) else None)
+    if not labels:
+        return
+    subs = dict(swarm.get("subtokens") or {})
+    for label in labels:
+        entry = dict(subs.get(label) or {})
+        entry.update(call=call_id, t=now)
+        entry.pop("agent", None)  # a new call with the label: a new subagent takes it
+        subs[label] = entry
+    if len(subs) > SUBTOKENS_KEEP:
+        for old in sorted(subs, key=lambda k: subs[k].get("t") or 0)[:len(subs) - SUBTOKENS_KEEP]:
+            del subs[old]
+    swarm["subtokens"] = subs
+
+
+def _link_subtoken_by_call(swarm: dict, call_id, agent_id: str) -> None:
+    subs = swarm.get("subtokens")
+    if not subs or not call_id:
+        return
+    for label, entry in subs.items():
+        if entry.get("call") == call_id and entry.get("agent") != agent_id:
+            subs[label] = {**entry, "agent": agent_id}
+
+
+def _link_subtoken_on_start(swarm: dict, agent_id: str, now: float) -> None:
+    """A subagent starting takes the oldest recent unlinked sub-token call's labels."""
+    subs = swarm.get("subtokens")
+    if not subs or any(e.get("agent") == agent_id for e in subs.values()):
+        return
+    waiting = [(e.get("t") or 0, e.get("call"), label) for label, e in subs.items()
+               if not e.get("agent") and now - (e.get("t") or 0) <= SUBTOKEN_LINK_SECONDS]
+    if not waiting:
+        return
+    _, call, _ = min(waiting, key=lambda w: w[0])
+    for label, entry in list(subs.items()):
+        if entry.get("call") == call and not entry.get("agent"):
+            subs[label] = {**entry, "agent": agent_id}
+
+
+def subtoken_agents(hook_state) -> dict:
+    """``{sub label: delegated agent id}`` for the linked sub-tokens of a hook state."""
+    swarm = hook_state.get("swarm") if isinstance(hook_state, dict) else None
+    subs = swarm.get("subtokens") if isinstance(swarm, dict) else None
+    if not isinstance(subs, dict):
+        return {}
+    return {label: e["agent"] for label, e in subs.items()
+            if isinstance(e, dict) and isinstance(e.get("agent"), str)}
+
+
 def _on_agent_call(subagents: dict, swarm: dict, tool_input, response, now: float) -> None:
     if not isinstance(response, dict):
         return
@@ -543,8 +617,14 @@ def apply_parent_event(subagents, swarm, event: str, tool_name: Optional[str],
         return {}, {}
     subagents, swarm = _copy(subagents, swarm)
     data = data or {}
+    if event == "PreToolUse" and tool_name in AGENT_TOOLS:
+        _note_subtoken_call(swarm, tool_input, data.get("tool_use_id"), now)
     if event == "PostToolUse" and tool_name in AGENT_TOOLS:
         _on_agent_call(subagents, swarm, tool_input, data.get("tool_response"), now)
+        response = data.get("tool_response")
+        agent = (response.get("agentId") or response.get("agent_id")) if isinstance(response, dict) else None
+        if isinstance(agent, str) and agent:
+            _link_subtoken_by_call(swarm, data.get("tool_use_id"), agent)
     elif event == "PostToolUse" and tool_name == WORKFLOW_TOOL:
         response = data.get("tool_response")
         if isinstance(response, dict) and response.get("taskId"):
@@ -882,8 +962,25 @@ class _Builder:
     """One parent's virtual rows (``virtual_rows``)."""
 
     def __init__(self, parent, hook_state, now, keep_seconds, details, conversations,
-                 quota_of=None):
+                 quota_of=None, ext_by_sub=None):
         self.parent = parent
+        # Each delegated agent's external (eval) spend, by the sub-tokens linked to it
+        self.ext: dict = {}
+        self.ext_by: dict = {}  # agent id -> {category: usd}
+        if isinstance(ext_by_sub, dict):
+            for label, agent_id in subtoken_agents(hook_state).items():
+                value = ext_by_sub.get(label)
+                cats = ({k: float(v) for k, v in value.items()
+                         if isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0}
+                        if isinstance(value, dict) else
+                        ({"llm": float(value)} if isinstance(value, (int, float))
+                         and not isinstance(value, bool) and value > 0 else {}))
+                if not cats:
+                    continue
+                mine = self.ext_by.setdefault(agent_id, {})
+                for cat, usd in cats.items():
+                    mine[cat] = round(mine.get(cat, 0.0) + usd, 6)
+                self.ext[agent_id] = self.ext.get(agent_id, 0.0) + sum(cats.values())
         self.now = now
         self.keep = keep_seconds
         self.details = details
@@ -988,6 +1085,8 @@ class _Builder:
             ended = entry.get("ended_at")
             key = "failed" if result == RESULT_FAILED else "ok"
         counts[key] += 1
+        if self.ext.get(agent_id):
+            group["_ext"] = group.get("_ext", 0.0) + self.ext[agent_id]
         if not shown or (not is_live and not self._kept(ended)):
             return
         self._emit(agent_id, entry, mkey, gkey, task, light, result, ended)
@@ -1020,6 +1119,8 @@ class _Builder:
             "model": explicit or read_model,
             "model_inherited": True if explicit is None else None,
             "cost_usd": _cost(cost), "tokens": tokens or None,
+            "ext_usd": round(self.ext[agent_id], 6) if self.ext.get(agent_id) else None,
+            "ext_by": self.ext_by.get(agent_id) or None,
             "quota_pp": self.quota_of(entries) if self.quota_of and entries else None,
             "workflow": (run.get("name") or "workflow") if kind == KIND_WORKFLOW else None,
             "phase_title": phase if isinstance(phase, str) and phase else None,
@@ -1070,6 +1171,9 @@ class _Builder:
                             and (e.get("kind") == KIND_TEAMMATE) == team)
                 if total:
                     row["cost_usd"] = _cost(total)
+            ext = row.pop("_ext", 0.0)
+            if ext:
+                row["ext_usd"] = round(ext, 6)
             row["light"] = group_light(counts)
             row["counts"] = {k: v for k, v in counts.items() if v}
             self.rows[key] = row
@@ -1078,7 +1182,7 @@ class _Builder:
 
 def virtual_rows(parent: str, hook_state: Optional[dict], now: float, keep_seconds: float,
                  details=None, conversations=None,
-                 quota_of=None) -> Tuple[dict, Optional[float]]:
+                 quota_of=None, ext_by_sub=None) -> Tuple[dict, Optional[float]]:
     """``parent``'s virtual rows and when they next change with the clock (None: never).
 
     ``details`` reads members' ``.meta.json`` and workflow journals
@@ -1086,11 +1190,13 @@ def virtual_rows(parent: str, hook_state: Optional[dict], now: float, keep_secon
     per conversation, for each row's own share of it. A finished member
     keeps its row for ``keep_seconds``, then is only a count.
     ``quota_of`` (the quota engine's, when a subscription is known) turns a
-    member's spend entries into points of the weekly quota. Pure otherwise.
+    member's spend entries into points of the weekly quota. ``ext_by_sub``
+    (the parent's ``stats.external_by_sub``) gives a member linked to a
+    sub-token its external spend (``ext_usd``). Pure otherwise.
     """
     if not isinstance(hook_state, dict):
         return {}, None
     builder = _Builder(parent, hook_state, now, keep_seconds,
                        details if details is not None else NoDetails(), conversations,
-                       quota_of)
+                       quota_of, ext_by_sub)
     return builder.build()

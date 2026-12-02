@@ -83,6 +83,18 @@ class SummaryColumn:
     # dim "-" where the agents' cells have text). ``virtual_hover`` is its popup.
     virtual_render: Optional[Callable[[ColumnContext], ColumnOutput]] = None
     virtual_hover: Optional[Callable[[ColumnContext], Optional["Text"]]] = None  # noqa: F821
+    # Off at every level (full included) until switched on in the C dialog
+    default_off: bool = False
+    # Shown exactly when that column is (one C-dialog switch for a family of
+    # columns); not listed in the dialog itself
+    follows: Optional[str] = None
+    # Hidden while that column shows (it replaces this one)
+    replaced_by: Optional[str] = None
+    # Shown only while that column would be (by its level and overrides)
+    requires: Optional[str] = None
+    # A header that depends on the fleet (FleetFlags -> text); ``header`` is
+    # the fallback and the dialog's name for it
+    header_of: Optional[Callable[[object], str]] = None
 
     def __post_init__(self):
         if self.render_plain is None:

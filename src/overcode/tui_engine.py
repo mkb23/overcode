@@ -44,7 +44,8 @@ _SESSION_FIELDS = ("model", "effort", "cpu_percent", "rss_bytes", "repo_name", "
 _STATS_FIELDS = (
     "interaction_count", "estimated_cost_usd", "estimated_energy_j", "steers_count",
     "input_tokens", "output_tokens", "cache_creation_tokens", "cache_read_tokens",
-    "current_context_tokens", "external_cost_usd",
+    "current_context_tokens", "external_cost_usd", "external_by_category",
+    "external_subs_usd", "external_direct_usd", "external_direct_hint",
 )
 
 # The pane-derived counts, as published and as the row widget names them

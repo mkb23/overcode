@@ -599,3 +599,76 @@ async def test_layout_holds_with_tags(make_tui, width):
                 assert "#infra" not in alpha, (width, level)
             if width == 260 and level == "low":
                 assert widths.get("tags"), "room at low on a wide row"
+
+
+# Experiment billing: external spend expanded into its categories. Alpha has
+# seven (the cap: six columns and "+1"), charlie two, bravo none but a
+# subagent with sub-token spend (its virtual row's cells).
+EXT_ALPHA = {"llm": 3.5, "compute": 12.0, "storage": 0.4, "other": 0.1, "datasets": 2.0,
+             "egress": 0.05, "labelling": 1234.5}
+
+
+class ExtEngine(TripEngine):
+    def snapshot_now(self):
+        from overcode import swarm
+        from tests.unit.test_swarm_grid_tui import CONVERSATIONS, NOW, Details, _hook_state
+        snap = super().snapshot_now()
+        snap.agents["id-alpha"].update(external_cost_usd=sum(EXT_ALPHA.values()),
+                                       external_by_category=EXT_ALPHA,
+                                       external_subs_usd=1.0, external_direct_usd=2.5,
+                                       external_direct_hint="probably Explore ($2.00 of $2.50 in its run)")
+        snap.agents["id-charlie"].update(external_cost_usd=1234.5,
+                                         external_by_category={"llm": 1000.0, "compute": 234.5})
+        snap.agents["id-bravo"].update(external_cost_usd=1.92,
+                                       external_by_category={"llm": 0.42, "compute": 1.5})
+        if "id-bravo" in self.swarm_subscriptions:
+            hook = _hook_state()
+            hook["swarm"]["subtokens"] = {"sweep": {"call": "tu1", "t": NOW - 31, "agent": "a1"}}
+            snap.virtual, _ = swarm.virtual_rows(
+                "id-bravo", hook, NOW, 30, Details(), CONVERSATIONS,
+                ext_by_sub={"sweep": {"llm": 0.42, "compute": 1.5}})
+        return snap
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+async def test_layout_holds_with_external_spend_expanded(make_tui, width):
+    """Expand external spend: a column per category (six, then +N) at every
+    level and content mode, in the $ presets, with a subagent row's cells."""
+    engine = ExtEngine()
+    engine.publish(engine.snapshot_now())
+    app = make_tui(_trip_agents(), engine=engine, size=(width, 40))
+    app._prefs.column_config = {level: {"ext_split": True}
+                                for level in ("low", "med", "high", "full")}
+    async with app.run_test(size=(width, 40)) as pilot:
+        await _open(pilot, engine)
+        while app.show_cost != "cost":
+            app.action_toggle_cost_display()
+            await _settle(pilot)
+        from overcode.tui_widgets import ColumnHeader
+        seen_all = False
+        for level in app.SUMMARY_LEVELS:
+            app._set_summary_level(level)
+            await _settle(pilot)
+            for _ in app.SUMMARY_CONTENT_MODES:
+                mode = app.summary_content_mode
+                try:
+                    assert_layout_invariants(app)
+                except AssertionError as e:
+                    raise AssertionError(f"{width} cols, {level}, {mode}: {e}") from e
+                _shot(app, f"layout-ext-{width}-{level}-{mode}")
+                app.action_cycle_summary_content()
+                await _settle(pilot)
+            header = app.query_one("#column-headers", ColumnHeader)
+            ids = header.column_ids
+            assert "eval_cost" not in ids  # replaced while expanded
+            assert {"ext_split", "ext_cat_6", "ext_cat_more"} <= set(ids), (level, ids)
+            if width == 260 and level == "low":  # the one state whose row is not cut at the edge
+                seen_all = True
+                alpha = _row_text(app, "alpha")
+                # largest fleet total first: labelling, llm, compute, datasets,
+                # storage, other; egress folded into +1
+                assert "+$1.2K +$3.50 +$12.0 +$2.00 +$0.40 +$0.10 +$0.05" in alpha, alpha
+                head = header.render().plain
+                assert " LABELL LLM    COMPUT DATASE STORAG OTHER  +1" in head, head
+                assert "-" in _row_text(app, "charlie")  # same-shape placeholders
+        assert seen_all or width < 260

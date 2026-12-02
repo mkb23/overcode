@@ -391,10 +391,12 @@ def tree_remaining(sessions) -> Dict[str, Optional[float]]:
 def allowances(manager) -> List[dict]:
     """Every live agent's tokens and what they may have metered in total.
 
-    ``limit_usd`` is cumulative, as the gateway counts: the external spend
-    overcode has recorded for the agent so far plus its room
-    (``tree_remaining``); ``null`` with no budget at or above it. Its
-    sub-tokens (``subs``) draw on the same limit.
+    ``limit_usd`` is cumulative, as the gateway counts: what overcode has
+    recorded of the gateway's metering for the agent so far
+    (``external_gateway_usd``; rentals and other recorded spend are not
+    the gateway's to count) plus its room (``tree_remaining``, which does
+    count them); ``null`` with no budget at or above it. Its sub-tokens
+    (``subs``) draw on the same limit.
     """
     from .ledger import billing_code_of
 
@@ -405,7 +407,7 @@ def allowances(manager) -> List[dict]:
     out = []
     for session in sessions:
         code = billing_code_of(session)
-        metered = float(getattr(session.stats, "external_cost_usd", 0.0) or 0.0)
+        metered = float(getattr(session.stats, "external_gateway_usd", 0.0) or 0.0)
         left = room.get(session.id)
         out.append({
             "token": token_for(ledger.dir, session.id),

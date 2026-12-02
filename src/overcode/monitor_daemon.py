@@ -484,7 +484,7 @@ class MonitorDaemon:
         # §6.2): built only for parents a visible view subscribed to
         self.swarm_publisher = SwarmPublisher(
             self._swarm_state, self._conversations, clock=self.clock.time,
-            quota_of=self._member_quota)
+            quota_of=self._member_quota, ext_by_sub=self._ext_by_sub)
         # Each agent's workflow runs' progress (#498): journals read on
         # change only, watched between ticks (WakeLoop.publish_workflows_if_due)
         self.workflow_files = WorkflowFiles()
@@ -699,6 +699,23 @@ class MonitorDaemon:
         session = self.session_manager.sessions_by_id().get(session_id)
         return getattr(getattr(session, "stats", None), "conversations", None)
 
+    def _external_view(self, session, stats) -> dict:
+        """The external spend split an agent's row shows (``ext_spend_view``); {} when none."""
+        if budget_gate.external_cost(stats) <= 0:
+            return {}
+        from . import ext_spend_view as view
+        hint = None
+        if getattr(stats, "external_direct_times", None):
+            hint = view.direct_hint(stats, self._swarm_state(session.name))
+        return {"external_by_category": view.by_category(stats),
+                "external_subs_usd": view.subs_usd(stats),
+                "external_direct_usd": view.direct_usd(stats),
+                "external_direct_hint": hint}
+
+    def _ext_by_sub(self, session_id: str) -> Optional[dict]:
+        session = self.session_manager.sessions_by_id().get(session_id)
+        return getattr(getattr(session, "stats", None), "external_by_sub", None)
+
     def _member_quota(self, entries: dict) -> Optional[float]:
         """A delegated agent's points of the weekly quota, from its spend entries."""
         quota = getattr(self, "quota", None)
@@ -867,6 +884,7 @@ class MonitorDaemon:
             cost_budget_usd=session.cost_budget_usd,
             budget_exceeded=_is_budget_exceeded(session, stats),
             external_cost_usd=budget_gate.external_cost(stats),
+            **self._external_view(session, stats),
             # Agent hierarchy (#244), from the tick's index
             parent_name=index.parent_name(session),
             depth=index.depth(session),
