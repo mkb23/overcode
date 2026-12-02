@@ -1253,10 +1253,16 @@ def get_gateway_config() -> Optional[dict]:
                 if name not in _BACKENDS:
                     warnings.append(f"billing.gateway.skip_backends: unknown backend '{name}'")
             skip = [b.strip() for b in skip]
-    key_env = cfg.get("admin_key_env") or GATEWAY_ADMIN_KEY_ENV
-    if not isinstance(key_env, str):
+    # Local: the secrets file, unless a variable is named. Remote (phase A
+    # configs): OVERCODE_GATEWAY_KEY as before, the file when it is unset.
+    # A local gateway must not prefer a variable left in tmux's global env
+    # by phase A's setup: the daemon and a gateway started from a clean
+    # shell would then disagree.
+    default_env = GATEWAY_ADMIN_KEY_ENV if mode == "remote" else None
+    key_env = cfg.get("admin_key_env") or default_env
+    if key_env is not None and not isinstance(key_env, str):
         warnings.append("billing.gateway.admin_key_env: should be a variable name — default used")
-        key_env = GATEWAY_ADMIN_KEY_ENV
+        key_env = default_env
     key_file = cfg.get("admin_key_file")
     if key_file is not None and (not isinstance(key_file, str) or not key_file.strip()):
         warnings.append("billing.gateway.admin_key_file: should be a file path — ignored")

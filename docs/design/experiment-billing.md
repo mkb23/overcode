@@ -199,7 +199,11 @@ headers, reported cost and `gateway login` in 4).
   (`upstream.key_file`, `admin_key_file`), read on each start and never
   copied; `*_env` names still work. Upstream key order: file, store, env
   (an explicit import beats an ambient `OPENAI_API_KEY`). Admin key order:
-  file, env (phase A's `OVERCODE_GATEWAY_KEY`, if set), store. Errors name
+  file, then a variable only when `admin_key_env` is configured (a remote,
+  phase A config defaults to `OVERCODE_GATEWAY_KEY`), then the store. A
+  local gateway ignores a stray `OVERCODE_GATEWAY_KEY` (phase A put one in
+  tmux's global env): the daemon and a gateway started from a clean shell
+  would disagree. Errors name
   paths and variables, never values. `overcode doctor` flags loose modes.
 - **Config** (`config.get_gateway_config`): `billing.gateway: local` is a
   mapping with every default: port 8787, bind 127.0.0.1,

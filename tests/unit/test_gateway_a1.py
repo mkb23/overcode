@@ -183,7 +183,15 @@ class TestConfig:
         assert cfg["env"] == {"OPENAI_BASE_URL": "{url}/v1", "OPENAI_API_KEY": "{token}"}
         assert cfg["upstream"]["url"] == "https://api.openai.com"
         assert cfg["upstream"]["auth"] == "bearer" and cfg["upstream"]["key_env"] == "OPENAI_API_KEY"
-        assert cfg["warnings"] == []
+        assert cfg["warnings"] == [] and cfg["admin_key_env"] is None
+
+    def test_local_admin_key_ignores_a_stray_env_var(self, monkeypatch):
+        """Phase A's tmux-global OVERCODE_GATEWAY_KEY must not split the daemon from the gateway."""
+        monkeypatch.setenv("OVERCODE_GATEWAY_KEY", "left-over")
+        _config("billing:\n  gateway: local\n")
+        assert admin_key(config.get_gateway_config()) == secrets_store.read(secrets_store.GATEWAY_ADMIN)
+        _config("billing:\n  gateway:\n    mode: local\n    admin_key_env: OVERCODE_GATEWAY_KEY\n")
+        assert admin_key(config.get_gateway_config()) == "left-over"
 
     def test_full_block_overrides(self):
         _config("billing:\n  gateway:\n    mode: local\n    port: 9000\n    bind: 0.0.0.0\n"
