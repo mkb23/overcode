@@ -468,7 +468,10 @@ def assert_layout_invariants(app) -> None:
         assert header.column_ids == ids and header.column_widths == widths, what
         labels = []
         for cid, w in zip(ids, widths):
-            label = " " + COLUMNS_BY_ID[cid].header if COLUMNS_BY_ID[cid].header else ""
+            col = COLUMNS_BY_ID[cid]
+            text = (col.header_of(app.fleet) if col.header_of is not None
+                    and getattr(app, "fleet", None) is not None else col.header)
+            label = " " + text if text else ""
             if cid == header.sort_column:
                 label = label.rstrip("▲▼")
             labels.append(_crop(label, 0, max(0, w - (cid == header.sort_column))))

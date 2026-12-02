@@ -125,6 +125,22 @@ output), not a hand-rolled `until … grep …; do sleep N; done` loop: `wait`
 returns when the job ends, so it can't poll forever on a job that failed or
 never started.
 
+## Spend outside your conversation (evals, rentals)
+
+When overcode runs a spend gateway, your gateway token is in your env
+(`$OVERCODE_GATEWAY_TOKEN`, and `OPENAI_API_KEY` on Claude Code): evals you
+start inherit it and are billed to you and your budget.
+- Giving a subagent eval work? Run `overcode spend token --sub <label>` and
+  put the token in its prompt, telling it to use it as `OPENAI_API_KEY`.
+- Anything that doesn't inherit your env (cron, nohup, ssh, a container, CI)
+  needs it handed over: `eval "$(overcode spend env)"` there, or pass the token.
+- Renting something (GPU, box) that bills by time? Schedule
+  `overcode spend record --resource … --rate 2.40/h --period <start>/1h --category compute`
+  once per period while it runs, and stop when you release it. A repeated
+  period is a no-op.
+- A 429 `overcode_budget_exceeded`, or `spend record` exiting 3, means you are
+  out of budget: stop spending (and release rentals), or ask for more.
+
 ## If you are a child
 
 Do the task in your prompt, then run the `overcode report` line it gave you, or

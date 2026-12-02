@@ -750,6 +750,13 @@ def list_agents(
     joules: Annotated[
         bool, typer.Option("--joules", help="Show energy in joules instead of token counts")
     ] = False,
+    ext: Annotated[
+        bool, typer.Option("--ext", help="Add EXT: spend outside each agent's conversation "
+                                         "(evals, rentals; experiment billing)")
+    ] = False,
+    ext_split: Annotated[
+        bool, typer.Option("--ext-split", help="EXT as a column per category (llm, compute...)")
+    ] = False,
     sisters: Annotated[
         bool, typer.Option("--sisters", help="Include sister (remote) agents")
     ] = False,
@@ -1119,14 +1126,21 @@ def list_agents(
     from ..summary_columns import uniform_columns
     shared = uniform_columns(row_contexts)
 
+    ext_family = {"ext_split", "ext_cat_2", "ext_cat_3", "ext_cat_4", "ext_cat_5",
+                  "ext_cat_6", "ext_cat_more"}
+
     def col_filter(col):
+        if ext_split and col.id in ext_family:
+            return True
+        if (ext and not ext_split) and col.id == "eval_cost":
+            return True
         return detail in col.detail_levels and col.id not in shared
 
     all_cells = [render_summary_cells(ctx, column_filter=col_filter) for ctx in row_contexts]
 
     # Auto-align columns across all rows, then append activity
     widths = compute_column_widths(all_cells)
-    header = render_header_cells(column_filter=col_filter, column_widths=widths)
+    header = render_header_cells(column_filter=col_filter, column_widths=widths, fleet=fleet)
     header.truncate(console.width, pad=False)
     console.print(header, no_wrap=True)
     aligned_lines = [pad_and_join_cells(row, widths) for row in all_cells]

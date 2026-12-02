@@ -2494,6 +2494,7 @@ class SupervisorTUI(
                 column_widths=self.column_widths,
                 sort_column=sort_col,
                 sort_descending=desc,
+                fleet=getattr(self, "fleet", None),
             )
             # What the hidden same-for-everyone columns would have said
             shared = [

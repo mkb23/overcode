@@ -14,6 +14,7 @@ import logging
 
 from . import paths
 from .agent_files import remove_agent_dir
+from .budget_gate import charged_cost
 from .exceptions import StateWriteError
 from .json_store import JsonStore, Transaction
 from .ledger import Ledger, make_row
@@ -48,6 +49,25 @@ class SessionStats:
     # (``conversation_spend``): kept per conversation so a read that no
     # longer covers one (pruned, or not the newest) keeps its spend
     conversations: Dict[str, dict] = field(default_factory=dict)
+    # Spend outside the agent's conversation that it is charged for: evals
+    # and sims it ran (``external_spend``). Not in the totals above; the
+    # budget is charged both (``budget_gate.charged_cost``)
+    external_cost_usd: float = 0.0
+    external_tokens: int = 0
+    # Its split: by category (llm, compute, storage, other), by the
+    # subagent a sub-token named, and its direct gateway spend's times
+    # ([minute epoch, usd], for the "probably <subagent>" hint)
+    external_by_category: Dict[str, float] = field(default_factory=dict)
+    external_by_sub: Dict[str, Dict[str, float]] = field(default_factory=dict)  # {sub: {category: usd}}
+    external_direct_times: List[list] = field(default_factory=list)
+    external_direct_usd: float = 0.0
+    # The part the spend gateway metered (its own and its sub-tokens'): what
+    # the allowance push's limit is counted against, as the gateway counts
+    external_gateway_usd: float = 0.0
+    # View only (the engine's, ext_spend_view; never written to sessions.json
+    # by the daemon): its subagents' sub-token total and the direct hint
+    external_subs_usd: float = 0.0
+    external_direct_hint: Optional[str] = None
 
     # State tracking
     current_state: str = "running"  # running, waiting_user, waiting_approval, waiting_heartbeat
@@ -1451,8 +1471,7 @@ class SessionManager(SessionArchiveMixin, GitContextMixin, SessionIdentityMixin)
                 continue
             seen.add(sid)
             record = state[sid]
-            stats = record.get("stats") or {}
-            total += float(stats.get("estimated_cost_usd", 0.0) or 0.0)
+            total += charged_cost(record.get("stats") or {})
             total += float(record.get("released_children_cost_usd", 0.0) or 0.0)
             todo.extend(children.get(sid, ()))
         return total
@@ -1607,7 +1626,7 @@ class SessionManager(SessionArchiveMixin, GitContextMixin, SessionIdentityMixin)
             if not parent_id or parent_id not in state:
                 return None
 
-            spent = float(((child.get('stats') or {}).get('estimated_cost_usd', 0.0)) or 0.0)
+            spent = charged_cost(child.get('stats') or {})
             # An adopted child's budget at adoption was nobody's grant: only
             # what the parent gave it since can go back
             floor = max(spent, float(child.get('budget_at_adoption_usd', 0.0) or 0.0))

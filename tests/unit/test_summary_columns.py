@@ -1634,12 +1634,27 @@ class TestComputeFleetFlags:
             "any_has_workflow": self._row(has_workflow=True),
             "any_has_weft": self._row(has_weft=True),
             "any_has_tags": self._row(tags=["infra"]),
+            "any_has_eval_cost": self._row(stats=SimpleNamespace(external_cost_usd=0.5)),
         }
-        # swarm_types_shown comes from the TUI's expanded lines, never from rows
-        assert set(cases) == _FLEET_FIELDS - {"swarm_types_shown"}
+        # swarm_types_shown comes from the TUI's expanded lines, never from
+        # rows; the external-spend categories are tuples (test below)
+        assert set(cases) == _FLEET_FIELDS - {"swarm_types_shown", "ext_categories", "ext_folded"}
         for name, row in cases.items():
             flags = compute_fleet_flags([self._row(), row])
             assert flags == FleetFlags(**{name: True}), name
+
+    def test_external_spend_categories_by_fleet_total_capped(self):
+        from types import SimpleNamespace
+        from overcode.summary_columns import compute_fleet_flags
+
+        def row(**by):
+            return self._row(stats=SimpleNamespace(external_cost_usd=sum(by.values()),
+                                                   external_by_category=by))
+        flags = compute_fleet_flags([row(llm=1.0, compute=5.0), row(llm=4.5, a=0.1, b=0.2, c=0.3,
+                                                                       d=0.4, e=0.05)])
+        assert flags.ext_categories == ("llm", "compute", "d", "c", "b", "a")
+        assert flags.ext_folded == ("e",)
+        assert compute_fleet_flags([self._row()]).ext_categories == ()
 
     def test_a_timeout_needs_the_timeout_policy(self):
         from overcode.summary_columns import compute_fleet_flags

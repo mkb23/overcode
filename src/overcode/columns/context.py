@@ -53,6 +53,12 @@ class FleetFlags:
     any_has_workflow: bool = False  # an agent with a Workflow run going (WF, #498)
     any_has_weft: bool = False  # an agent holding a live weft claim (WFT)
     any_has_tags: bool = False  # an agent with a tag (#356; the TAG column)
+    any_has_eval_cost: bool = False  # an agent charged for external spend (EXT)
+    # The external-spend categories in the fleet's data, largest fleet total
+    # first: the first EXT_SLOTS get a column each when EXT is expanded, the
+    # rest fold into "+N" (ext_folded)
+    ext_categories: tuple = ()
+    ext_folded: tuple = ()
     # The expanded delegated rows hold two or more agent types (TYPE): set
     # by the TUI from its swarm lines, never by compute_fleet_flags
     swarm_types_shown: bool = False
@@ -73,6 +79,35 @@ class FleetRow:
     has_quota: bool = False  # a quota estimate published for it
     has_workflow: bool = False  # a Workflow run of its going (#498)
     has_weft: bool = False  # a live weft claim of its
+
+
+def eval_cost_of(session) -> float:
+    """What a session is charged for evals and sims (``external_spend``), 0 if none."""
+    value = getattr(getattr(session, "stats", None), "external_cost_usd", 0.0)
+    return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else 0.0
+
+
+# Most category columns EXT expands into; beyond them, one "+N" column
+EXT_SLOTS = 6
+
+
+def ext_by_category_of(session) -> dict:
+    """A session's published ``{category: usd}`` external spend ({} if none)."""
+    value = getattr(getattr(session, "stats", None), "external_by_category", None)
+    if not isinstance(value, dict):
+        return {}
+    return {k: float(v) for k, v in value.items()
+            if isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0}
+
+
+def ext_categories(sessions) -> tuple:
+    """(shown categories, folded ones): the fleet's categories, largest total first."""
+    totals: dict = {}
+    for s in sessions:
+        for cat, usd in ext_by_category_of(s).items():
+            totals[cat] = totals.get(cat, 0.0) + usd
+    order = tuple(sorted(totals, key=lambda c: (-totals[c], c)))
+    return order[:EXT_SLOTS], order[EXT_SLOTS:]
 
 
 def compute_fleet_flags(rows: Iterable[FleetRow]) -> FleetFlags:
@@ -108,6 +143,9 @@ def compute_fleet_flags(rows: Iterable[FleetRow]) -> FleetFlags:
         any_has_workflow=any(r.has_workflow for r in rows),
         any_has_weft=any(r.has_weft for r in rows),
         any_has_tags=any(getattr(s, 'tags', None) for s in sessions),
+        any_has_eval_cost=any(eval_cost_of(s) > 0 for s in sessions),
+        ext_categories=ext_categories(sessions)[0],
+        ext_folded=ext_categories(sessions)[1],
     )
 
 

@@ -30,7 +30,7 @@ logger = logging.getLogger(__name__)
 def _columns_by_group() -> Dict[str, List[SummaryColumn]]:
     result: Dict[str, List[SummaryColumn]] = {}
     for col in SUMMARY_COLUMNS:
-        if col.cli_only:
+        if col.cli_only or col.follows:
             continue
         result.setdefault(col.group, []).append(col)
     return result

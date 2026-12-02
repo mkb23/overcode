@@ -238,6 +238,53 @@ def hover_spend(ctx: ColumnContext):
     return _emoji_legend("Spend", rows, "\n".join(notes))
 
 
+def hover_eval_cost(ctx: ColumnContext):
+    """EXT: its external spend by category, its subagents' vs its own token, and the budget."""
+    from .context import eval_cost_of, ext_by_category_of
+    from .render_usage import charged
+
+    ext = eval_cost_of(ctx.session)
+    if ext <= 0:
+        return None
+    stats = ctx.session.stats
+    own = getattr(stats, "estimated_cost_usd", 0.0) or 0.0
+    rows = [("$", f"${own:.2f} its own conversation"),
+            ("+", f"${ext:.2f} external spend")]
+    for cat, usd in sorted(ext_by_category_of(ctx.session).items(), key=lambda kv: -kv[1]):
+        rows.append(("·", f"${usd:.2f} {cat}"))
+    subs = float(getattr(stats, "external_subs_usd", 0.0) or 0.0)
+    direct = float(getattr(stats, "external_direct_usd", 0.0) or 0.0)
+    if subs > 0 or direct > 0:
+        rows.append(("👥", f"${subs:.2f} by its subagents (their sub-tokens)"))
+        hint = getattr(stats, "external_direct_hint", None)
+        rows.append(("🔑", f"${direct:.2f} direct, on its own token"
+                           + (f": {hint}" if hint else "")))
+    rows.append(("=", f"${charged(ctx):.2f} charged"))
+    budget = getattr(ctx.session, "cost_budget_usd", 0.0) or 0.0
+    if budget > 0:
+        left = budget - charged(ctx)
+        rows.append(("/", f"${budget:.2f} budget, "
+                          + (f"${left:.2f} left" if left > 0 else "spent: prompts and the "
+                             "gateway refuse it")))
+    return _emoji_legend("External spend", rows,
+                         "Evals metered by the spend gateway, and spend recorded with "
+                         "overcode spend record (rentals, storage). Not included in $.")
+
+
+def hover_virtual_ext(ctx: ColumnContext):
+    """EXT on a subagent row: what its sub-tokens spent, by category."""
+    from .render_virtual import _lit_row
+    row = _lit_row(ctx)
+    ext = row.get("ext_usd")
+    if not ext:
+        return None
+    rows = [("+", f"${ext:.2f} on its sub-tokens")]
+    for cat, usd in sorted((row.get("ext_by") or {}).items(), key=lambda kv: -kv[1]):
+        rows.append(("·", f"${usd:.2f} {cat}"))
+    return _emoji_legend("External spend", rows,
+                         "Charged to the parent agent's budget, and inside its EXT.")
+
+
 def hover_subtree_cost(ctx: ColumnContext):
     """SUB$ on trips: the rows' sum beside the subtree's total."""
     shown = ctx.subtree_trip_cost_usd

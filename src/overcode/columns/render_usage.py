@@ -43,11 +43,92 @@ def render_token_count(ctx: ColumnContext) -> ColumnOutput:
         return [("       -", f"dim orange1{ctx.bg}")]
 
 
+def charged(ctx: ColumnContext) -> float:
+    """What the agent's budget is charged: its own spend plus its evals (budget_gate)."""
+    from .context import eval_cost_of
+    return (ctx.session.stats.estimated_cost_usd or 0.0) + eval_cost_of(ctx.session)
+
+
+def budget_style(ctx: ColumnContext) -> str:
+    """The $ / EVAL / BDG colour: red at the budget, yellow from 80%, as the gate counts."""
+    budget = ctx.session.cost_budget_usd or 0.0
+    if budget > 0:
+        total = charged(ctx)
+        if total >= budget:
+            return f"bold red{ctx.bg}"
+        if total >= budget * 0.8:
+            return f"bold yellow{ctx.bg}"
+    return f"bold orange1{ctx.bg}"
+
+
+# The EVAL cell's width (" +$12.3", " +$1.2K"): the "-" placeholder matches it
+EVAL_W = 7
+
+
+def render_eval_cost(ctx: ColumnContext) -> ColumnOutput:
+    """What its evals and sims cost (gateway-metered or recorded), beside $.
+
+    "+" because it is on top of $ (never inside it); both count against the
+    budget, so it takes the same colour as $.
+    """
+    from .context import eval_cost_of
+    value = eval_cost_of(ctx.session)
+    if value <= 0:
+        return [(f"{'-':>{EVAL_W}}", f"dim orange1{ctx.bg}")]
+    return [(f"{'+' + format_cost(value):>{EVAL_W}}", budget_style(ctx))]
+
+
+def render_eval_cost_plain(ctx: ColumnContext) -> Optional[str]:
+    from .context import eval_cost_of
+    value = eval_cost_of(ctx.session)
+    return f"+{format_cost(value)}" if value > 0 else None
+
+
+def _ext_cell(value: float, style: str) -> ColumnOutput:
+    return [(f"{'+' + format_cost(value):>{EVAL_W}}", style)]
+
+
+def _ext_placeholder(ctx: ColumnContext) -> ColumnOutput:
+    return [(f"{'-':>{EVAL_W}}", f"dim orange1{ctx.bg}")]
+
+
+def render_ext_slot(slot: int):
+    """The renderer of EXT's ``slot``-th category column (expanded EXT)."""
+    def render(ctx: ColumnContext) -> ColumnOutput:
+        from .context import ext_by_category_of
+        cats = ctx.fleet.ext_categories
+        if slot >= len(cats):
+            return _ext_placeholder(ctx)
+        value = ext_by_category_of(ctx.session).get(cats[slot], 0.0)
+        return _ext_cell(value, budget_style(ctx)) if value > 0 else _ext_placeholder(ctx)
+    return render
+
+
+def render_ext_more(ctx: ColumnContext) -> ColumnOutput:
+    """The folded categories' sum (expanded EXT past its last column)."""
+    from .context import ext_by_category_of
+    by = ext_by_category_of(ctx.session)
+    value = sum(by.get(c, 0.0) for c in ctx.fleet.ext_folded)
+    return _ext_cell(value, budget_style(ctx)) if value > 0 else _ext_placeholder(ctx)
+
+
+def ext_slot_header(slot: int):
+    def header(fleet) -> str:
+        cats = getattr(fleet, "ext_categories", ()) or ()
+        return cats[slot].upper() if slot < len(cats) else f"EXT{slot + 1}"
+    return header
+
+
+def ext_more_header(fleet) -> str:
+    return f"+{len(getattr(fleet, 'ext_folded', ()) or ())}"
+
+
 def render_cost(ctx: ColumnContext) -> ColumnOutput:
-    """Dollar cost. The budget colours follow the total: a trip reset never adds budget."""
+    """Dollar cost. The budget colours follow the charged total (own + evals):
+    a trip reset never adds budget."""
     s = ctx.session
     if ctx.claude_stats is not None:
-        total = s.stats.estimated_cost_usd
+        total = charged(ctx)
         budget = s.cost_budget_usd
         if budget > 0:
             if total >= budget:
@@ -221,6 +302,9 @@ def render_cost_plain(ctx: ColumnContext) -> Optional[str]:
     if ctx.claude_stats is None:
         return None
     cost = f"{_plain_mark(ctx)}{format_cost(shown_cost(ctx))}"
+    evals = render_eval_cost_plain(ctx)
+    if evals:
+        cost += evals  # "$4.0+$1.2/$10.0": its own, its evals, the budget both count against
     budget = s.cost_budget_usd
     if budget > 0:
         return f"{cost}/{format_cost(budget)}"

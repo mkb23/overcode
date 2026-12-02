@@ -129,6 +129,10 @@ class TripEngine(GridEngine):
             "estimated_energy_j": 900.0, "input_tokens": 10, "output_tokens": 5,
             "cache_creation_tokens": 0, "cache_read_tokens": 0, "pp7d": 0.01}
         snap.agents["id-bravo"].update(subtree_cost_usd=3.0, subtree_trip_cost_usd=1.0)
+        # EVAL (experiment billing): alpha's evals over its budget, charlie's
+        # in thousands; bravo's placeholder
+        snap.agents["id-alpha"]["external_cost_usd"] = 6.25
+        snap.agents["id-charlie"]["external_cost_usd"] = 1234.5
         return snap
 
 
@@ -147,6 +151,7 @@ async def test_layout_holds_with_trip_counters_in_every_cost_mode(make_tui, widt
     async with app.run_test(size=(width, 40)) as pilot:
         await _open(pilot, engine)
         marked = set()
+        evals_seen = False
         for level in app.SUMMARY_LEVELS:
             app._set_summary_level(level)
             await _settle(pilot)
@@ -164,10 +169,18 @@ async def test_layout_holds_with_trip_counters_in_every_cost_mode(make_tui, widt
                 line = alpha.render().plain
                 if "↺" in line:
                     marked.add(mode)
+                if "+$" in line:
+                    assert mode == "cost", mode  # EVAL only with $
+                    assert re.search(r" \+\$6", line), (width, level, line)
+                    evals_seen = True
+                if mode == "cost" and width == 260:
+                    assert re.search(r" \+\$1\.2K", _row_text(app, "charlie")), (level,)
                 if mode == "quota" and level in ("high", "full") and width >= 200:
                     # 0.84 points over the burn window, in points per hour
                     assert re.search(r"🔥\d+\.\d\d%/h", line), (width, level, line)
         assert {"tokens", "cost", "joules", "quota"} <= marked
+        # At 120 the row is cut before the $ group's tail (as BDG and SUB$ are)
+        assert evals_seen or width < 160, "EVAL shows in the $ presets"
 
         app.action_toggle_emoji_free()
         await _settle(pilot)
@@ -586,3 +599,136 @@ async def test_layout_holds_with_tags(make_tui, width):
                 assert "#infra" not in alpha, (width, level)
             if width == 260 and level == "low":
                 assert widths.get("tags"), "room at low on a wide row"
+
+
+# Experiment billing: external spend expanded into its categories. Alpha has
+# seven (the cap: six columns and "+1"), charlie two, bravo none but a
+# subagent with sub-token spend (its virtual row's cells).
+EXT_ALPHA = {"llm": 3.5, "compute": 12.0, "storage": 0.4, "other": 0.1, "datasets": 2.0,
+             "egress": 0.05, "labelling": 1234.5}
+
+
+class ExtEngine(TripEngine):
+    def snapshot_now(self):
+        from overcode import swarm
+        from tests.unit.test_swarm_grid_tui import CONVERSATIONS, NOW, Details, _hook_state
+        snap = super().snapshot_now()
+        snap.agents["id-alpha"].update(external_cost_usd=sum(EXT_ALPHA.values()),
+                                       external_by_category=EXT_ALPHA,
+                                       external_subs_usd=1.0, external_direct_usd=2.5,
+                                       external_direct_hint="probably Explore ($2.00 of $2.50 in its run)")
+        snap.agents["id-charlie"].update(external_cost_usd=1234.5,
+                                         external_by_category={"llm": 1000.0, "compute": 234.5})
+        snap.agents["id-bravo"].update(external_cost_usd=1.92,
+                                       external_by_category={"llm": 0.42, "compute": 1.5})
+        if "id-bravo" in self.swarm_subscriptions:
+            hook = _hook_state()
+            hook["swarm"]["subtokens"] = {"sweep": {"call": "tu1", "t": NOW - 31, "agent": "a1"}}
+            snap.virtual, _ = swarm.virtual_rows(
+                "id-bravo", hook, NOW, 30, Details(), CONVERSATIONS,
+                ext_by_sub={"sweep": {"llm": 0.42, "compute": 1.5}})
+        return snap
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+async def test_layout_holds_with_external_spend_expanded(make_tui, width):
+    """Expand external spend: a column per category (six, then +N) at every
+    level and content mode, in the $ presets, with a subagent row's cells."""
+    engine = ExtEngine()
+    engine.publish(engine.snapshot_now())
+    app = make_tui(_trip_agents(), engine=engine, size=(width, 40))
+    app._prefs.column_config = {level: {"ext_split": True}
+                                for level in ("low", "med", "high", "full")}
+    async with app.run_test(size=(width, 40)) as pilot:
+        await _open(pilot, engine)
+        while app.show_cost != "cost":
+            app.action_toggle_cost_display()
+            await _settle(pilot)
+        from overcode.tui_widgets import ColumnHeader
+        seen_all = False
+        for level in app.SUMMARY_LEVELS:
+            app._set_summary_level(level)
+            await _settle(pilot)
+            for _ in app.SUMMARY_CONTENT_MODES:
+                mode = app.summary_content_mode
+                try:
+                    assert_layout_invariants(app)
+                except AssertionError as e:
+                    raise AssertionError(f"{width} cols, {level}, {mode}: {e}") from e
+                _shot(app, f"layout-ext-{width}-{level}-{mode}")
+                app.action_cycle_summary_content()
+                await _settle(pilot)
+            header = app.query_one("#column-headers", ColumnHeader)
+            ids = header.column_ids
+            assert "eval_cost" not in ids  # replaced while expanded
+            assert {"ext_split", "ext_cat_6", "ext_cat_more"} <= set(ids), (level, ids)
+            if width == 260 and level == "low":  # the one state whose row is not cut at the edge
+                seen_all = True
+                alpha = _row_text(app, "alpha")
+                # largest fleet total first: labelling, llm, compute, datasets,
+                # storage, other; egress folded into +1
+                assert "+$1.2K +$3.50 +$12.0 +$2.00 +$0.40 +$0.10 +$0.05" in alpha, alpha
+                head = header.render().plain
+                assert " LABELL LLM    COMPUT DATASE STORAG OTHER  +1" in head, head
+                assert "-" in _row_text(app, "charlie")  # same-shape placeholders
+        assert seen_all or width < 260
+
+
+class FourCategoryEngine(TripEngine):
+    def snapshot_now(self):
+        snap = super().snapshot_now()
+        snap.agents["id-alpha"].update(external_cost_usd=4.0, external_by_category={
+            "llm": 1.0, "compute": 2.5, "storage": 0.4, "other": 0.1})
+        snap.agents["id-charlie"].update(external_cost_usd=1.0, external_by_category={"llm": 1.0})
+        return snap
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+async def test_expanded_external_spend_has_one_column_per_category_present(make_tui, width):
+    """Four categories with data: exactly four columns, no empty slots, no +N."""
+    engine = FourCategoryEngine()
+    engine.publish(engine.snapshot_now())
+    app = make_tui(_trip_agents(), engine=engine, size=(width, 40))
+    app._prefs.column_config = {level: {"ext_split": True}
+                                for level in ("low", "med", "high", "full")}
+    async with app.run_test(size=(width, 40)) as pilot:
+        await _settle(pilot)
+        while app.show_cost != "cost":
+            app.action_toggle_cost_display()
+            await _settle(pilot)
+        from overcode.tui_widgets import ColumnHeader
+        for level in app.SUMMARY_LEVELS:
+            app._set_summary_level(level)
+            await _settle(pilot)
+            assert_layout_invariants(app)
+            header = app.query_one("#column-headers", ColumnHeader)
+            widths = dict(zip(header.column_ids, header.column_widths))
+            assert not widths.get("ext_cat_5") and not widths.get("ext_cat_6"), (level, widths)
+            assert not widths.get("ext_cat_more"), (level, widths)
+            head = header.render().plain
+            assert "EXT5" not in head and "EXT6" not in head and "+0" not in head, head
+            if width == 260 and level == "low":
+                assert "COMPUT LLM    STORAG OTHER" in head, head
+
+
+def test_the_list_path_draws_only_the_categories_present():
+    """``overcode list --ext-split``'s render path: four categories, four columns."""
+    from overcode.summary_columns import (FleetRow, build_cli_context, compute_column_widths,
+                                          compute_fleet_flags, render_header_cells,
+                                          render_summary_cells)
+    family = {"ext_split", "ext_cat_2", "ext_cat_3", "ext_cat_4", "ext_cat_5", "ext_cat_6",
+              "ext_cat_more"}
+    agents = three_agents()
+    agents[0].stats.external_cost_usd = 4.0
+    agents[0].stats.external_by_category = {"llm": 1.0, "compute": 2.5, "storage": 0.4,
+                                            "other": 0.1}
+    fleet = compute_fleet_flags(FleetRow(session=s, status="waiting_user") for s in agents)
+    ctxs = [build_cli_context(session=s, stats=s.stats, claude_stats=None, git_diff_stats=None,
+                              status="waiting_user", bg_bash_count=0, live_sub_count=0,
+                              fleet=fleet, summary_detail="low") for s in agents]
+    cells = [render_summary_cells(c, column_filter=lambda col: col.id in family) for c in ctxs]
+    widths = compute_column_widths(cells)
+    assert widths == [7, 7, 7, 7, 0, 0, 0]
+    head = render_header_cells(column_filter=lambda col: col.id in family, column_widths=widths,
+                               fleet=fleet).plain
+    assert head.split() == ["COMPUT", "LLM", "STORAG", "OTHER"]
