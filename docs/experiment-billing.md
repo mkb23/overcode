@@ -8,111 +8,220 @@ the **EXT** column.
 
 There are two ways spend gets in:
 
-- **The spend gateway** (`overcode gateway serve`): a local OpenAI-compatible
-  proxy in front of your real `OPENAI_API_KEY`. Every agent gets its own
-  gateway token as its API key, so every eval it runs is metered per agent,
-  per subagent and per call. An agent out of budget gets HTTP 429.
+- **The spend gateway**: a local OpenAI-compatible proxy that overcode's
+  daemon runs for you. Every agent gets its own gateway token as its API
+  key, so every eval it runs is metered per agent, per subagent and per
+  call. An agent out of budget gets HTTP 429. The gateway forwards to an
+  **upstream**: OpenAI with your key at home, or your company's AI gateway
+  at work.
 - **`overcode spend record`**: anything else, such as a rented box billed by
   the hour, a storage bill or an invoice. It is idempotent, so a cron job can
   call it once per period without double counting.
 
 Design and contract: [design/experiment-billing.md](design/experiment-billing.md).
+This release meters the **OpenAI API format** (chat completions, responses,
+embeddings). The Anthropic and Bedrock formats come next.
 
-## Switch it on (one machine)
+## How it fits together
 
-1. Pick an admin key. The gateway and overcode's daemon share it. Put it in
-   your shell profile so both see it:
+```
+ agent / eval / cron job                overcode's gateway (first hop)        upstream (next hop)
+ OPENAI_BASE_URL=http://127.0.0.1:8787/v1  ┌───────────────────────────┐
+ OPENAI_API_KEY=ocg_<agent>.<mac>  ──────▶ │ checks the token          │     home: api.openai.com
+                                           │ refuses over-budget (429) │ ──▶  (auth: bearer, your key)
+                                           │ strips the token          │
+                                           │ adds the upstream's auth  │     work: the corp AI gateway
+                                           │ meters usage → usage log  │ ──▶  (auth: none; it adds its
+                                           └─────────────▲─────────────┘       own credentials)
+                                                         │ allowances out, usage in (every 30 s)
+                                                 overcode monitor daemon
+                                                 (starts it, restarts it, stops it)
+```
 
-   ```bash
-   export OVERCODE_GATEWAY_KEY=$(openssl rand -hex 24)   # once; then keep it fixed
-   ```
+overcode's gateway is always the first hop, so the budget check and the
+meter never depend on the upstream. The token an agent holds is useless
+anywhere else: the gateway never forwards it.
 
-2. Add this to `~/.overcode/config.yaml`:
+**Limitation:** metering covers traffic that goes through overcode's
+gateway. A corp AI gateway that adds credentials itself can also be called
+directly by anything on the network; such calls are not metered (and not
+refused). The agents' env points them at overcode's gateway, and the skill
+tells them to use it.
 
-   ```yaml
-   billing:
-     gateway:
-       url: http://127.0.0.1:8787              # the gateway's admin API
-       admin_key_env: OVERCODE_GATEWAY_KEY
-       env:                                     # set in every agent and job
-         OPENAI_BASE_URL: http://127.0.0.1:8787/v1
-         OPENAI_API_KEY: "{token}"
-       sync_seconds: 30
-       # skip_backends: [codex, opencode, opencode2, hermes, grok]   # the default
-   ```
+## Set it up
 
-3. Start the gateway in a tmux window of its own, or as a job (it runs in
-   the foreground):
+One command. It writes `billing.gateway` in `~/.overcode/config.yaml` (your
+other settings and comments are kept), generates the gateway's admin secret
+in `~/.overcode/secrets/` (a 0700 directory, 0600 files), starts the gateway,
+and checks it can reach the upstream. No shell profile, no
+`tmux set-environment`, no keychain. It works with no terminal (a script, a
+Dockerfile, a devcontainer's `postCreateCommand`). Run it again to change
+anything; the gateway restarts with the new settings.
 
-   ```bash
-   overcode gateway serve --port 8787          # reads OPENAI_API_KEY and OVERCODE_GATEWAY_KEY
-   # or
-   overcode bash "overcode gateway serve --port 8787" -n spend-gateway
-   ```
+### At home: OpenAI with your key
 
-   It binds 127.0.0.1. Its usage log and the last allowance push live in
-   `~/.overcode/gateway/` and survive restarts.
+```bash
+overcode gateway setup --key-from-env OPENAI_API_KEY
+```
 
-4. Restart the daemon so it picks up the key. The daemon runs under the
-   tmux server, so give the server the key too:
-   `tmux set-environment -g OVERCODE_GATEWAY_KEY "$OVERCODE_GATEWAY_KEY"`,
-   then `overcode monitor-daemon stop` (the TUI starts it again). Agents
-   launched from now on carry the gateway variables. Agents that are
-   already running keep their old environment.
+The key is copied once into `~/.overcode/secrets/gateway-upstream`; after
+that nothing needs it in your environment. (With no flags on a terminal,
+`overcode gateway setup` asks three short questions instead.) The config it
+writes is one line:
 
-5. Check it:
+```yaml
+billing:
+  gateway: local
+```
 
-   ```bash
-   curl -s http://127.0.0.1:8787/health          # {"ok": true, "agents": N, "events": M}
-   overcode spend sync                          # pushes limits, pulls usage now
-   overcode spend env <agent>                   # the exports for that agent
-   ```
+### At work: a corp AI gateway that adds its own credentials
 
-   Then press `$` in the TUI until the cost columns show: an agent with
-   external spend shows `+$x` under **EXT**.
+```bash
+overcode gateway setup --upstream-url https://aigw.corp.example --auth none \
+    --ca-bundle /etc/ssl/certs/corp-ca.pem
+```
 
-To switch it off, remove `billing.gateway` and stop the gateway. Agents that
-were launched with the env fail their eval calls (connection refused) until
-you relaunch them.
+- `--auth none` sends no credential upstream: the corp gateway adds its own.
+  The agent's token is always stripped.
+- `--ca-bundle` is trusted on top of the system's roots (a corp TLS
+  inspection CA). `SSL_CERT_FILE` and `REQUESTS_CA_BUNDLE` are honoured too.
+- `HTTPS_PROXY` / `NO_PROXY` in the daemon's environment are honoured.
+- A corp gateway that wants a token of its own: `--auth bearer` (as
+  `Authorization: Bearer`) or `--auth header --header-name X-Api-Key`, with
+  `--key-file` or `--key-from-env`. Static extra headers:
+  `--header X-Team=research` (repeatable).
+- Paths go after the URL as they are: `/v1/chat/completions` is sent to
+  `https://aigw.corp.example/v1/chat/completions`. If your corp gateway
+  serves OpenAI under a prefix, give it: `--upstream-url https://aigw/openai`.
+
+### In a devcontainer: a mounted secret
+
+```bash
+overcode gateway setup --key-file /run/secrets/openai      # or the corp recipe above
+```
+
+The file is read each time the gateway starts and never copied, so rotating
+the mounted secret and re-running setup (or restarting the daemon) is
+enough. Everything lives under `OVERCODE_DIR`; nothing is platform-specific.
+
+### Agents in containers
+
+Agents launched with the devcontainer wrapper run in a container, where
+`127.0.0.1` is the container itself. Make the gateway listen where the
+container can reach it, and tell agents that address:
+
+```bash
+overcode gateway setup --bind 0.0.0.0 --advertise-url http://host.docker.internal:8787
+```
+
+`bind` is the address the gateway listens on; `advertise_url` is the URL
+put in agents' env. The wrapper forwards `OPENAI_BASE_URL` and the token,
+and maps `host.docker.internal` to the host on Linux too. Binding beyond
+127.0.0.1 exposes the gateway to your network; tokens are still required
+for every call, and the admin API needs the admin secret.
+
+### The full block
+
+Everything `setup` writes can be written by hand; `gateway: local` means
+all of these defaults:
+
+```yaml
+billing:
+  gateway:
+    mode: local                          # the daemon runs it (remote: someone else does)
+    port: 8787                           # setup picks a free one if 8787 is taken
+    bind: 127.0.0.1
+    advertise_url: http://127.0.0.1:8787 # what agents are given
+    upstream:
+      url: https://api.openai.com
+      auth: bearer                       # none | bearer | header
+      header_name: X-Api-Key             # for auth: header
+      key_file: /run/secrets/openai      # else ~/.overcode/secrets/gateway-upstream, else $key_env
+      key_env: OPENAI_API_KEY            # the last resort
+      headers: {X-Team: research}
+      ca_bundle: /etc/ssl/corp-ca.pem
+    env:                                 # set in every agent and job
+      OPENAI_BASE_URL: "{url}/v1"        # {url} is advertise_url
+      OPENAI_API_KEY: "{token}"
+    sync_seconds: 30
+    skip_backends: [codex, opencode, opencode2, hermes, grok]
+    admin_key_file: /run/secrets/gw-admin   # else ~/.overcode/secrets/gateway-admin
+```
+
+A phase A config (`url`, `admin_key_env`, `env` and a gateway you start
+yourself) still works: it is `mode: remote`. `overcode gateway setup`
+converts it.
+
+## Check it
+
+```bash
+overcode gateway status        # up/down, port, upstream, auth, formats, agents, last sync, last error
+overcode doctor                # flags secrets with loose modes, a missing key, a gateway that is down
+overcode spend sync            # push limits and pull usage now (the daemon does it every 30 s)
+```
+
+The daemon starts the gateway on its next tick, restarts it if it dies
+(at once if it had been up a minute, else backing off from 1 s to 60 s) and
+stops it when the daemon stops. Its log is `~/.overcode/gateway/serve.log`;
+its usage log and the last allowance push live beside it and survive
+restarts. `overcode gateway serve` runs it in the foreground with the same
+config and secrets (for debugging, or with no daemon); while another gateway
+serves, it says so and exits, and the daemon leaves a hand-run gateway alone.
+
+Agents launched after setup carry the gateway's variables. Agents that were
+already running keep their old environment. To switch it off, remove
+`billing.gateway`: the daemon stops the gateway, and agents launched with
+the env fail their eval calls (connection refused) until relaunched.
 
 ## What agents do (the bundled skill teaches this)
 
 - An agent's token is in its env: `$OVERCODE_GATEWAY_TOKEN`, and also as
-  `OPENAI_API_KEY` with `OPENAI_BASE_URL` pointing at the gateway on Claude
-  Code. A `python eval.py` that uses any OpenAI SDK is metered with no change.
-- **Subagents.** For each subagent it gives eval work to, the agent runs
+  `OPENAI_API_KEY` with `OPENAI_BASE_URL` pointing at the gateway (on the
+  backends below). A `python eval.py` that uses any OpenAI SDK is metered
+  with no change.
+- **`overcode spend run -- <cmd>`** runs a command with the gateway's
+  variables set, then gets out of the way (it `exec`s the command). It is
+  the way to run an eval anywhere: inside an agent (`overcode spend run --
+  python eval.py`), and in anything that does not inherit an agent's env
+  (cron, nohup, ssh, a container, CI: `overcode spend run --agent exp1 --
+  python eval.py`). `--sub <label>` bills a subagent's sub-token.
+- **Subagents.** For each subagent it gives eval work to, the agent has it
+  run `overcode spend run --sub <label> -- …`, or issues
   `overcode spend token --sub <label>` and puts the token in the subagent's
   prompt. That spend shows on the subagent's own row (EXT) and is charged to
-  the agent's budget. A subagent that forgets the token is billed to the
-  agent as *direct* spend. The EXT hover splits subagents from direct
-  spend, and names the probable subagent when one was running alone at the
-  time.
-- **Processes that don't inherit the env** (cron, nohup, ssh, containers,
-  CI) need the token handed over: `eval "$(overcode spend env <agent>)"`.
-  Without a token the gateway refuses the call (401), so a forgotten
+  the agent's budget. A subagent that forgets is billed to the agent as
+  *direct* spend. The EXT hover splits subagents from direct spend, and
+  names the probable subagent when one was running alone at the time.
+- Without a token the gateway refuses the call (401), so a forgotten
   handover fails loudly instead of going unbilled.
 - **429 `overcode_budget_exceeded`** means the agent, or a budget above it,
   is spent.
 
-### Backends that read OPENAI_* themselves
+### Which agents get which variables
 
-codex, opencode, opencode2, hermes and grok read `OPENAI_API_KEY` /
-`OPENAI_BASE_URL` for their own conversations. With the gateway env, their
-own traffic would be metered on the agent's token *and* billed from their
-transcripts. So by default (`skip_backends`) they get only
-`OVERCODE_GATEWAY_TOKEN`; their evals use `overcode spend env` or the token
-by hand. Claude Code (it reads `ANTHROPIC_*`) and the shell backend get the
-full env.
+| backend | reads for its own conversation | gets from the gateway |
+|---|---|---|
+| claude-code | `ANTHROPIC_*` (or Bedrock / Max login) | `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `OVERCODE_GATEWAY_TOKEN` |
+| shell | nothing | `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `OVERCODE_GATEWAY_TOKEN` |
+| codex, opencode, opencode2, hermes, grok | `OPENAI_API_KEY` / `OPENAI_BASE_URL` | `OVERCODE_GATEWAY_TOKEN` only (`skip_backends`) |
+
+codex, opencode, opencode2, hermes and grok read `OPENAI_*` for their own
+conversations. With the gateway env, their own traffic would be metered on
+the agent's token *and* billed from their transcripts. So they get only
+the token; their evals use `overcode spend run`. Claude Code reads
+`ANTHROPIC_*`, so the OpenAI variables are safe there. The Anthropic family
+(`ANTHROPIC_BASE_URL`, for evals on the Anthropic SDK) comes with the
+Anthropic format, and is never put into Claude Code agents.
 
 ### Shell rc files
 
-An interactive shell runs your `.zshrc`. If that exports `OPENAI_API_KEY`
-(yours does), it puts your real key back in place of the token in that
-shell: a shell-backend row, or a tmux pane you open. Claude Code's own
-shell does not do this, because its snapshot carries only `PATH`. The
-gateway then refuses the real key with 401, so nothing is spent unbilled,
-but the eval fails. Use `$OVERCODE_GATEWAY_TOKEN` there, or only export
-`OPENAI_API_KEY` in your rc when it is not already set:
+An interactive shell runs your `.zshrc`. If that exports `OPENAI_API_KEY`,
+it puts your real key back in place of the token in that shell: a
+shell-backend row, or a tmux pane you open. Claude Code's own shell does not
+do this, because its snapshot carries only `PATH`. The gateway then refuses
+the real key with 401, so nothing is spent unbilled, but the eval fails. Use
+`overcode spend run -- …` there, or only export `OPENAI_API_KEY` in your rc
+when it is not already set:
 
 ```bash
 : "${OPENAI_API_KEY:=sk-...}"; export OPENAI_API_KEY
@@ -158,10 +267,24 @@ overcode spend record --model gpt-4o-mini --in 120000 --out 8000      # tokens p
 ## Try it end to end
 
 `scripts/demo_experiment_billing.py` runs the whole flow in a temp state
-dir, on a private tmux socket and a private gateway port, against the real
-OpenAI API with your `OPENAI_API_KEY`. It costs a few thousandths of a
-cent. It prints PASS/FAIL per step and leaves your `~/.overcode` alone:
+dir, on a private tmux socket and private ports. It prints PASS/FAIL per
+step and leaves your `~/.overcode` alone:
 
 ```bash
-python scripts/demo_experiment_billing.py          # --keep keeps the temp dir
+python scripts/demo_experiment_billing.py            # home: gateway -> OpenAI (your OPENAI_API_KEY)
+python scripts/demo_experiment_billing.py --chained  # work: gateway -> a fake corp AIGW over HTTPS -> OpenAI
+python scripts/demo_experiment_billing.py --canned   # the fake AIGW answers itself: no key, no network
+```
+
+The real-API modes cost a few thousandths of a cent. `--chained` starts a
+fake corp gateway with a self-signed CA (passed as `--ca-bundle`) that holds
+your key, forwards to OpenAI and refuses any request carrying
+`Authorization` or `x-api-key`: it proves `auth: none` strips the agents'
+tokens. All three set up from scratch with `overcode gateway setup`, kill
+the gateway to see the daemon restart it, and re-run setup with a
+`--key-file`. They run headless, so they also run in the e2e container:
+
+```bash
+docker run --rm --entrypoint bash -v "$PWD:/workspace:ro" overcode-e2e:local \
+    -c 'cd /workspace && python scripts/demo_experiment_billing.py --canned'
 ```

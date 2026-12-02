@@ -69,6 +69,7 @@ set -euo pipefail
 # Environment forwarded into the container:
 #   ANTHROPIC_API_KEY     — required for claude authentication
 #   OPENAI_API_KEY etc.   — provider credentials for opencode/codex/hermes
+#   OPENAI_BASE_URL       — the spend gateway's URL, when one is set up
 #   XAI_API_KEY           — provider credential for grok
 #   OVERCODE_*            — all overcode env vars
 #
@@ -206,6 +207,7 @@ docker run -d \\
     -v "${WORK_DIR}:/workspace" \\
     -v "${STATE_EXCHANGE}:${CONTAINER_STATE_DIR}/${TMUX_SESSION}" \\
     -w /workspace \\
+    --add-host=host.docker.internal:host-gateway \\
     "$IMAGE" \\
     sleep infinity >/dev/null
 
@@ -306,8 +308,12 @@ fi
 # ---------------------------------------------------------------------------
 EXEC_ARGS=()
 
-# Forward provider credentials the agent CLI may need
-for cred in ANTHROPIC_API_KEY OPENAI_API_KEY OPENROUTER_API_KEY GEMINI_API_KEY XAI_API_KEY; do
+# Forward provider credentials the agent CLI may need, and the spend
+# gateway's base URL (its token rides in OVERCODE_GATEWAY_TOKEN and, as the
+# gateway sets it, OPENAI_API_KEY). A gateway on the host is reached from here
+# through billing.gateway.advertise_url (http://host.docker.internal:PORT,
+# with bind: 0.0.0.0): docs/experiment-billing.md
+for cred in ANTHROPIC_API_KEY OPENAI_API_KEY OPENAI_BASE_URL OPENROUTER_API_KEY GEMINI_API_KEY XAI_API_KEY; do
     if [[ -n "${!cred:-}" ]]; then
         EXEC_ARGS+=(-e "${cred}=${!cred}")
     fi

@@ -401,6 +401,14 @@ def gateway_status_data() -> dict:
     return data
 
 
+def _key_note(source: Optional[str]) -> str:
+    if source in (None, "-"):
+        return ""
+    if source == "none":
+        return "  [red]no key[/red] (overcode gateway setup --key-file … / --key-from-env …)"
+    return f"  key from {source}"
+
+
 @gateway_app.command("status")
 def gateway_status(
     as_json: Annotated[bool, typer.Option("--json", help="Print as JSON")] = False,
@@ -428,8 +436,7 @@ def gateway_status(
         rprint(f"  upstream     {up.get('url')}  auth {up.get('auth')}"
                + (f" ({up.get('header_name')})" if up.get("header_name") else "")
                + (f"  CA {up.get('ca_bundle')}" if up.get("ca_bundle") else "")
-               + (f"  key from {data['upstream']['key_source']}"
-                  if data.get("upstream", {}).get("key_source") not in (None, "-") else ""))
+               + _key_note(data.get("upstream", {}).get("key_source")))
     rprint(f"  formats      {', '.join(health.get('formats') or ['openai'])}")
     if data["up"]:
         rprint(f"  pid          {health.get('pid', '?')}"

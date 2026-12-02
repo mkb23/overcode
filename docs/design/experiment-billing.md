@@ -1,7 +1,9 @@
 # Experiment billing: agents' spend plus everything they spend outside it
 
-Status: phase A built on branch `billing-experiments` (2026-12-02, not
-merged). Phase B (weft tasks) is a proposal: see the last section.
+Status: phase A merged (2026-12-02). Phase A.1 increment 1 (a
+self-contained, daemon-supervised gateway with file secrets and a chained
+upstream; OpenAI format) on branch `billing-a1`: §2a. Phase B (weft tasks)
+is a proposal: see the last section.
 How-to for users: [../experiment-billing.md](../experiment-billing.md).
 
 Mike asked to measure the full cost of an experiment. That is the tokens its
@@ -100,8 +102,9 @@ runs at a time (`.gateway_sync.lock`).
  └───────────────────────┘
 ```
 
-Both admin calls carry `Authorization: Bearer <admin key>` (env var
-`billing.gateway.admin_key_env`, default `OVERCODE_GATEWAY_KEY`). overcode
+Both admin calls carry `Authorization: Bearer <admin key>` (since A.1 the
+file `~/.overcode/secrets/gateway-admin`, or `admin_key_file`, or the env
+var `admin_key_env` when set). overcode
 calls the gateway and the gateway never calls overcode, so NAT or a VPN
 doesn't matter.
 
@@ -154,9 +157,8 @@ doesn't matter.
 ### The local gateway (`gateway_server.py`)
 
 - Stdlib `ThreadingHTTPServer`; binds 127.0.0.1 by default.
-- Proxies `/v1/*` to `--upstream` (default `https://api.openai.com/v1`),
-  replacing the token with the upstream key (`--upstream-key-env`, default
-  `OPENAI_API_KEY`). It never logs headers, the key or tokens.
+- Proxies `/v1/*` to the configured upstream (§2a), replacing the token
+  with the upstream's own auth. It never logs headers, the key or tokens.
 - Meters chat completions, responses and embeddings from `usage`, including
   streams. A streamed chat completion gets
   `stream_options.include_usage=true`, and the extra usage chunk is passed
@@ -171,6 +173,77 @@ doesn't matter.
   live in its state dir and survive restarts. A torn last line is cut on
   load. Running totals are rebuilt from the log, priced at `pricing.py`
   rates for enforcement only.
+
+## 2a. Phase A.1: the self-contained gateway (increment 1)
+
+Decisions (Mike, 2026-12-02): no macOS Keychain, everything works on a
+headless Ubuntu devcontainer; overcode's gateway is always the **first hop**
+(meter + budget), its upstream a configurable next hop; both API formats
+(OpenAI now; Anthropic in increment 2, direct Bedrock in 3, attribution
+headers, reported cost and `gateway login` in 4).
+
+```
+ agents, evals, cron ──ocg_ token──▶ overcode gateway ──upstream auth──▶ OpenAI           (home)
+   (OPENAI_BASE_URL =                 (first hop:        none|bearer|    corp AIGW ──▶ …  (work)
+    advertise_url/v1)                  meter, 429,        header, CA,
+                                       strip token)       proxies
+                                            ▲  PUT /allowances, GET /usage
+                                     monitor daemon (supervises it)
+```
+
+- **Secrets** (`secrets_store.py`): `~/.overcode/secrets/` (0700, files 0600,
+  atomic writes) under `OVERCODE_DIR`. `gateway-admin` is generated on first
+  use by whichever of the daemon, the CLI or the gateway needs it first
+  (exclusive create: they agree). `gateway-upstream` is imported once by
+  `setup --key-from-env`. Any secret can come from a mounted file instead
+  (`upstream.key_file`, `admin_key_file`), read on each start and never
+  copied; `*_env` names still work. Upstream key order: file, store, env
+  (an explicit import beats an ambient `OPENAI_API_KEY`). Admin key order:
+  file, env (phase A's `OVERCODE_GATEWAY_KEY`, if set), store. Errors name
+  paths and variables, never values. `overcode doctor` flags loose modes.
+- **Config** (`config.get_gateway_config`): `billing.gateway: local` is a
+  mapping with every default: port 8787, bind 127.0.0.1,
+  `url`/`advertise_url` `http://127.0.0.1:8787`, env
+  `OPENAI_BASE_URL={url}/v1` + `OPENAI_API_KEY={token}` (`{url}` is
+  `advertise_url`), upstream `https://api.openai.com` with `auth: bearer`.
+  A block with `url` or `env` and no `mode` is `remote` (phase A configs;
+  overcode starts nothing). Bad values warn and fall back; never raise.
+- **Upstream** (`gateway_server.Upstream`): the request path is appended to
+  `url` (a `url` ending `/v1` is not doubled). The caller's `Authorization`
+  and `x-api-key` are always stripped; `none` sends no credential, `bearer`
+  and `header` send the key; static `headers` are added. TLS trusts the
+  system roots plus `ca_bundle` / `SSL_CERT_FILE` / `REQUESTS_CA_BUNDLE`.
+  urllib's ProxyHandler gives `HTTPS_PROXY`/`NO_PROXY`. An upstream failure
+  is a 502 and is remembered as `last_error` for `status`. The caller's
+  token may be a bearer token or `x-api-key` (the Anthropic SDK's header,
+  for increment 2).
+- **Supervision** (`gateway_supervisor.py`, called from the daemon's
+  housekeeping each tick): with `mode: local`, start
+  `python -m overcode.gateway_server --supervised --parent-pid <daemon>`
+  when nothing holds `gateway/serve.lock`; restart on exit (at once after a
+  healthy minute, else 1 → 60 s backoff); restart on a config fingerprint
+  change; stop with the daemon or when switched off. The gateway exits when
+  its parent pid changes, so a SIGKILLed daemon takes it along. A gateway
+  another daemon or a person runs is left alone; one `gateway setup`
+  started (`supervised` in `serve.json`) is adopted. Exit 3 means "another
+  gateway serves": adopt, not a failure. State in `gateway/supervisor.json`.
+- **Setup / status** (`cli/gateway.py`): `setup` validates the flags (key
+  file readable, env var set, CA bundle loads), rewrites only
+  `billing.gateway` (`save_config` keeps every other top-level block and its
+  comments; inside `billing`, other keys are kept), drops phase A's
+  `url`/`admin_key_env`, picks a free port if 8787 is taken, writes the
+  secrets, restarts the gateway and calls `/overcode/check` (an admin
+  endpoint: `GET /v1/models` upstream with its auth). `status` reads
+  `serve.json`, `supervisor.json` and the admin `/health` (pid, upstream,
+  formats, agents, events, `allowances_at` = last sync, `last_error`).
+- **`overcode spend run [--token|--sub|--agent] -- cmd`**: resolves the
+  token (explicit, else `$OVERCODE_GATEWAY_TOKEN`, else the agent's; `--sub`
+  issues and pushes a sub-token), sets `token_env` (every variable of
+  `billing.gateway.env` plus the token) and `exec`s the command.
+- **Containers**: `bind` + `advertise_url`; the devcontainer wrapper
+  forwards `OPENAI_BASE_URL` and adds `host.docker.internal:host-gateway`.
+- **Limitation**: an AIGW that adds credentials itself can be called
+  directly; only traffic through overcode's gateway is metered.
 
 ## 3. Tokens
 
@@ -279,7 +352,11 @@ it publishes `ext_usd` and `ext_by`.
 
 ## 7. Built in phase A (files)
 
-- `gateway_server.py` and `cli/gateway.py`: `overcode gateway serve`.
+- `gateway_server.py` and `cli/gateway.py`: `overcode gateway serve`
+  (A.1: `setup`, `status`, `Upstream`, `serve.lock`/`serve.json`, the
+  `python -m overcode.gateway_server` entry point).
+- A.1: `secrets_store.py`, `gateway_supervisor.py`, `cli/spend.py` (`run`),
+  `doctor.gateway_findings`.
 - `gateway.py`: tokens and sub-tokens, `issue_sub`, `worker_env`
   (`skip_backends`), `tree_remaining`, `allowances`, `push_allowances`,
   `sync`.
