@@ -1,10 +1,10 @@
 {
   "tier": "live-backends",
   "result": "passed",
-  "commit": "1bc331b5dc6e656c62f266deb62a39e0285e29c4",
+  "commit": "b6de8f121160ad6909809be3186a0559bc9b1ab3",
   "src_dirty": false,
-  "ran_at": "2026-11-25T20:51:38+00:00",
-  "duration_s": 359,
+  "ran_at": "2026-12-03T00:46:59+00:00",
+  "duration_s": 376,
   "exit_code": 0,
   "counts": {
     "passed": 8,
@@ -29,7 +29,7 @@
   "versions": {
     "python": "3.12.9",
     "platform": "Darwin 25.5.0 arm64",
-    "claude": "2.1.332 (Claude Code)",
+    "claude": "2.1.335 (Claude Code)",
     "codex": "codex-cli 0.164.0",
     "opencode": "1.18.29",
     "hermes": "Hermes Agent v0.21.3 (2026.9.14) \u00b7 upstream 98f758ae",
