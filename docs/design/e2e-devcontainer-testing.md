@@ -124,7 +124,7 @@ contributor environment — host-based development stays the documented default.
 - A **cost fuse**: the harness reads OverCode's own cost tracking after each scenario and
   aborts the run if cumulative estimated cost exceeds a configurable cap (default $2/run).
   With a subscription token there's no marginal dollar spend, but the fuse stays as a
-  runaway-usage guard (rate limits are shared with Mike's interactive use) — and it dogfoods
+  runaway-usage guard (rate limits are shared with the maintainer's interactive use) — and it dogfoods
   the budget feature.
 - First-run Claude Code onboarding (theme prompt, trust dialog) is handled once per container
   by a `claude-bootstrap` fixture that pre-seeds `~/.claude.json` with accepted defaults.
@@ -293,8 +293,8 @@ Fixed in the same change-set; each now has E2E coverage that would catch a regre
 - The legacy `tests/e2e/` suite is *migrated then deleted*, not maintained in parallel.
 - Web dashboard JS finally gets executed via Playwright rather than adding a JS unit layer.
 
-**Decided with Mike (2026-06-11):**
-1. **Credentials:** nightly tier authenticates with a `CLAUDE_CODE_OAUTH_TOKEN` from Mike's
+**Owner decisions (2026-06-11):**
+1. **Credentials:** nightly tier authenticates with a `CLAUDE_CODE_OAUTH_TOKEN` from the maintainer's
    Claude subscription (no metered API key). Accepted trade-offs: tokens expire (nightly job
    surfaces this explicitly) and CI usage shares the subscription's rate limits.
 2. **Cost fuse:** $2/run default stands — under the subscription it's a usage guard rather

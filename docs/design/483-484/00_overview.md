@@ -5,7 +5,7 @@
 
 Parts: [00 overview](00_overview.md) · [01 usage log](01_usage_log.md) · [02 learning journey](02_learning_journey.md) · [03 overagent](03_overagent.md) · [04 phasing and questions](04_phasing_and_questions.md)
 
-Status: draft for review, 2026-09-27. Nothing here is built yet.
+Status: draft for review, 2026-09-27. Since built: the usage log (`usage_analytics.py`), the journey (`journey.py`) and the overagent (`overagent.py`) shipped from this design. Where they differ, the code and the user docs win.
 
 The two issues share a foundation, so this doc covers both:
 

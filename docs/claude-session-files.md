@@ -26,7 +26,7 @@ Claude Code stores conversation data under `~/.claude/`:
           {toolUseId}.txt                # Large tool outputs stored externally
 ```
 
-The `{encoded-project-path}` is the absolute path with `/` replaced by `-` (e.g. `/Users/mike/Code/myapp` becomes `-Users-mike-Code-myapp`).
+The `{encoded-project-path}` is the absolute path with `/` replaced by `-` (e.g. `/Users/user/Code/myapp` becomes `-Users-user-Code-myapp`).
 
 ## JSONL Message Types
 

@@ -262,7 +262,7 @@ class TestStatusMapping:
         _write_hook_state(state_dir, "test-agent", "SessionEnd")
         # Shell prompt indicates Claude actually exited
         mock_tmux = create_mock_tmux_with_content("agents", 1, """
-mike@mac ~/Code/overcode %
+user@mac ~/Code/overcode %
 """)
 
         detector = HookStatusDetector("agents", tmux=mock_tmux, state_dir=state_dir)
@@ -284,7 +284,7 @@ mike@mac ~/Code/overcode %
 
   The task is complete. Let me know if you need anything else.
 
-mike@mac ~/Code/overcode %
+user@mac ~/Code/overcode %
 """)
 
         detector = HookStatusDetector("agents", tmux=mock_tmux, state_dir=state_dir)

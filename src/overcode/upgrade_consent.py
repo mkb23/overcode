@@ -2,7 +2,7 @@
 Asking before 0.6 converts what 0.5 left on disk.
 
 The first 0.6 daemon converts a 0.5 state directory in place, and some of it
-is one-way (docs/release-notes-0.6.1.md, "Upgrading"): the old archive is
+is one-way (docs/releases/release-notes-0.6.1.md, "Upgrading"): the old archive is
 split into month files and deleted, name-keyed agent files are packed into
 day bundles (tails only), archived spend is restated. So nothing converts
 until the person has said yes once:
@@ -24,7 +24,7 @@ from typing import List, Optional
 from . import paths
 
 MARKER = ".upgrade-0.6"
-NOTES_URL = "https://github.com/mkb23/overcode/blob/main/docs/release-notes-0.6.1.md"
+NOTES_URL = "https://github.com/mkb23/overcode/blob/main/docs/releases/release-notes-0.6.1.md"
 
 
 def _registry(registry_dir: Optional[Path]) -> Path:

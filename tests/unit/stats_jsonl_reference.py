@@ -173,7 +173,7 @@ def scan_updates(path: Path, *, since_ts: Optional[float] = None) -> Dict[str, A
             continue
 
         # `_meta` sits inside `params`, not at the envelope's top level —
-        # confirmed against the real xway session file (413-message,
+        # confirmed against the real session file (413-message,
         # module docstring), which has zero top-level `_meta` keys.
         params = entry.get("params")
         meta = params.get("_meta") if isinstance(params, dict) else None

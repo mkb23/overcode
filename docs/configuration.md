@@ -769,6 +769,15 @@ as usual; `sweep` says the setting is off, then sweeps once):
 - **Size.** Kept for ever by default (about 14x smaller than the raw
   transcripts). `max_bytes` warns at 80% and stops taking new copies past
   it; nothing is ever deleted.
+- **Known limits.** A row names an agent only when the hook that queued
+  the file or the agent's own conversation ids say so, or when exactly
+  one record has spend on that conversation; otherwise it says null
+  rather than guess. `import` takes a session's month, and the `cwd` of
+  its files that have none (tool-results, file-history), from its main
+  transcript as the tar lists it: a tar that lists `<sid>/…` before
+  `<sid>.jsonl` files those by their own mtime and leaves tool-results
+  with no `cwd`, so `find --repo` misses them. Byte-identical copies in
+  one snapshot are stored once, so there can be fewer rows than files.
 
 ```yaml
 archive:
@@ -1044,8 +1053,9 @@ naming:
   cli_title: true           # keep Claude Code's own session name in step (below)
 ```
 
-**Auto-naming** (`enabled: true`, `/` → "Auto-naming" in the TUI, or a
-children preset that sets it). `/` → "Auto-naming settings…" sets
+**Auto-naming** (`enabled: true`, or `/` → "Auto-naming" in the TUI;
+children presets have no naming switch: a parent's children get `parent`
+names, which are never auto-renamed). `/` → "Auto-naming settings…" sets
 `enabled`, `first_after`, `rename_every`, `max_renames`,
 `cost_cap_per_day` and `cli_title` from the TUI, saving each change here
 at once; `overcode config show` prints them. The engine names an agent whose name is
@@ -1081,9 +1091,10 @@ TUI to go quiet: a rename interrupts nothing, and the old name still
 reaches the agent. A rename is overcode's ordinary
 restartless rename: the agent keeps running, the old name stays an alias,
 the agent and its parent are told with their next prompt, and the TUI
-shows a toast (`old → new (auto)`) and the `~` marker. The first auto name
-also renames the agent's billing code when that code was made just for it
-(a root agent's default code, not one you chose).
+shows a toast (`old → new (auto)`) and the `~` marker. Each auto rename
+also renames the agent's billing code while that code is still the one
+made just for it (a root agent's default code used only by its tree, not
+one you chose; once someone renames the code, it stops following).
 
 The model sees the agent's brief (the first 2 KB of its launch prompt),
 its first three prompts, its repo, branch and PR, the files it edits most,
@@ -1141,8 +1152,11 @@ after a second confirm, every one, names people or parents chose included
 **The namer's prompt** is `~/.overcode/prompts/naming.md` once saved (the
 naming lab edits it too); until then a built-in default. Its placeholders are
 `{advice}`, `{brief}`, `{prompts}`, `{repo}`, `{branch}`, `{files}`,
-`{current_name}`, `{name_source}`, `{parent}`, `{fleet}`, `{siblings}` and
-`{max_length}`.
+`{current_name}`, `{name_source}`, `{parent}`, `{fleet}`, `{siblings}`,
+`{max_length}`, `{recent_prompts}`, `{recent_files}` and `{why}` (the last
+three prompts, the files edited since the last check, and why the current
+name was chosen). A saved template without `{recent_prompts}` gets a
+recent-work section appended.
 
 An unknown key or a bad value under `naming:` is ignored with a warning
 (`overcode name policy` prints it).
@@ -1589,7 +1603,7 @@ If your organization uses a corporate gateway for API access, configure the summ
 
 ```yaml
 summarizer:
-  api_url: https://internal-gateway.corp.com/openai/v1/chat/completions
+  api_url: https://aigw.example.com/openai/v1/chat/completions
   model: gpt-4o-mini
   api_key_var: CORP_API_KEY
 ```

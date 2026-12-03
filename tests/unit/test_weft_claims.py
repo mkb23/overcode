@@ -209,7 +209,7 @@ class TestWeftClaims:
             ev(0, "create", "t1", title="Run the sweep"), ev(0, "claim", "t1", actor="alpha", ttl=600),
             ev(0, "create", "t2", title="Write it up"),
             ev(0, "claim", "t2", actor="alpha", ts="2026-10-28T12:01:00Z", status="stuck"),
-            ev(0, "create", "t3", title="Someone else's"), ev(0, "claim", "t3", actor="mike")])
+            ev(0, "create", "t3", title="Someone else's"), ev(0, "claim", "t3", actor="dev")])
         claims = WeftClaims(find=lambda d: find_store(d, repo_root=lambda _: None), clock=lambda: T0 + 1)
         claims.refresh([agent("a", "alpha", proj), agent("b", "bravo", proj)])
         held = claims.of("a")

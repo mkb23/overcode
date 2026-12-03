@@ -155,6 +155,13 @@ overcode restart <agent-name> [--fresh] [--model <model>] [--session <session>]
 If the agent's tmux window is gone (it was killed, or the machine rebooted),
 `restart` revives it in a new window instead.
 
+A restart types the launch line only once the window's shell is back at
+its prompt, read from the process table rather than the screen. If the
+agent has not exited within 15 s (a dialog swallowed the exit, or its
+conversation is running in Claude's background worker), nothing is typed
+and the restart says so. A restart does not pull a conversation back from
+Claude's background worker.
+
 ### `overcode revive`
 
 Bring back agents whose tmux window is gone, for example after a reboot.

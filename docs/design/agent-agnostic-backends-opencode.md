@@ -92,7 +92,7 @@ Key structural facts an implementer should internalize:
 - `launcher._send_launch_for_session` (`launcher.py:666`) is the **single render point** for launch, restart, revive, and fork. All backend dispatch for command construction can happen there — plus the one reach-through at `web_control_api.py:142` that calls `_build_claude_command` across the module boundary (must be fixed or restarts silently revert to Claude).
 - `StatusDetectorDispatcher` mode (hooks vs polling) is **global, set once, toggled by the `K` hotkey** — explicitly "no per-agent dispatch" (`status_detector_factory.py`). A mixed fleet requires per-session dispatch. Mitigating: `StatusDetectorProtocol` is already the right shape.
 - `CLAUDE_COMMAND` env override exists (`launcher.py:139`) but only swaps the binary, not the flag grammar/transcripts/hooks. The E2E mock (`tests/mock_claude.py`, 680 lines, YAML-scenario-driven byte-accurate fake TUI) is wired through it; `MOCK_SCENARIO` handling is baked into production `launcher.py:257-259`.
-- The repo's own bakeoff docs already flag this: `docs/design/bakeoffs/overcode-vs-kagan.md` recommends a `BackendCapability` enum; `overcode-vs-ccmanager.md:97` records opencode's `△ Permission required` pane marker; `docs/design/acp-agent-integration-analysis.md` covers the ACP alternative (see §4.3).
+- The repo's own bakeoff docs already flag this: `docs/design/archive/bakeoffs/overcode-vs-kagan.md` recommends a `BackendCapability` enum; `overcode-vs-ccmanager.md:97` records opencode's `△ Permission required` pane marker; `docs/design/acp-agent-integration-analysis.md` covers the ACP alternative (see §4.3).
 
 ### 1.3 opencode integration surface (researched Aug 2026, v1.18.19)
 
@@ -228,7 +228,7 @@ Stats channel — `OpencodeStatsReader` querying the SQLite `session` table (rea
 ## 4. Alternatives Considered
 
 1. **Wrapper-only hack** (point a wrapper at opencode, no code changes): launches it, but status detection misfires on Claude patterns, stats stay dark or wrong, restart/fork emit Claude flags at an opencode process. Rejected — it's the current escape hatch and demonstrably insufficient.
-2. **ACP bridge as the universal abstraction** (see `acp-agent-integration-analysis.md`): elegant long-term, but the earlier analysis found ACP covers ~25-30% of overcode's needs (no cost/metrics/control), and opencode's native surface is richer than its ACP one. Rejected for now; the `AgentBackend` seam doesn't preclude an `acp` backend later.
+2. **ACP bridge as the universal abstraction** (see `archive/acp-agent-integration-analysis.md`): elegant long-term, but the earlier analysis found ACP covers ~25-30% of overcode's needs (no cost/metrics/control), and opencode's native surface is richer than its ACP one. Rejected for now; the `AgentBackend` seam doesn't preclude an `acp` backend later.
 3. **`opencode serve` + `attach` as the primary integration** (drive everything over HTTP/SSE, TUI just attaches): architecturally the cleanest, but attach is buggy (#18984), per-TUI embedded server ports aren't discoverable, and it diverges from overcode's "the pane is the source of truth" model. Deferred; the plugin writes the same files an SSE consumer would.
 
 ---
@@ -240,7 +240,7 @@ Ground rules for every phase:
 - **Each phase must leave `main` shippable**: full unit + container test suites green, Claude Code behavior byte-identical unless the phase says otherwise.
 - Phases are written to be handed to an Opus-5-class agent as a self-contained brief. Each lists: objective, scope fence, key files, design constraints, acceptance criteria.
 - No pure-rename churn before Phase 6; use aliases.
-- Reference material the implementing agent should read first: this doc; `docs/design/bakeoffs/overcode-vs-kagan.md` (§BackendCapability); `docs/claude-session-files.md`; `launcher.py`; `status_detector_factory.py`; `hook_handler.py`.
+- Reference material the implementing agent should read first: this doc; `docs/design/archive/bakeoffs/overcode-vs-kagan.md` (§BackendCapability); `docs/claude-session-files.md`; `launcher.py`; `status_detector_factory.py`; `hook_handler.py`.
 
 ### Phase 1 — Backend seam + Claude extraction (zero behavior change)
 
@@ -357,7 +357,7 @@ Ground rules for every phase:
 1. Renames with aliases: `ClaudeLauncher` → `AgentLauncher` (alias kept), `claude_session_ids`/`active_claude_session_id` → `agent_session_ids`/`active_agent_session_id` (dataclass property aliases + `from_dict` migration reading old keys — on-disk migration is a non-event thanks to tolerant deserialization; sister payloads keep emitting both for one release), `extra_claude_args` → `extra_cli_args`, `--claude-arg` → `--backend-arg` (deprecated alias retained), exceptions generalized (`AgentCliNotFoundError` with `ClaudeNotFoundError` subclass), help text/`cli/_shared.py` copy.
 2. Sister protocol: include `backend` + serialized capabilities in agent payloads (rides the existing `daemon_state` passthrough); remote fork/action buttons gray out on missing capability; document that pre-backend sisters default to claude-code.
 3. `devcontainer.sh`: parameterize agent install step per backend (npm claude vs opencode install), keyed off a `OVERCODE_BACKEND` env the launcher already exports.
-4. Docs: architecture.md update (backends section + diagram), backends.md support matrix finalized, release notes; `AUDIT.md` entry.
+4. Docs: architecture.md update (backends section + diagram), backends.md support matrix finalized, release notes; `AUDIT.md` (now `archive/code-quality-audit-2026-03.md`) entry.
 5. Version-drift guardrails: `doctor` verdict for plugin-not-loaded (opencode), tested-version-range constants in `backends/opencode.py`, CI job (optional, allow-failure) running the polling-pattern corpus against latest opencode to detect chrome drift early.
 
 **Acceptance:** grep for `claude` in `src/` returns only the claude-code backend module, Claude-specific subsystems (usage monitor, sandbox, skills), and compat aliases; mixed-fleet sister setup renders correctly across one old + one new host.

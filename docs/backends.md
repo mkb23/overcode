@@ -875,7 +875,7 @@ own transcript format — one append-only JSONL file per conversation at
 honoured, defaulting to `~/.codex`) — read-only, never writing. The file is
 parsed incrementally: each call `stat`s it and reads only the bytes appended
 since the last call, so a quiet agent costs one `stat` (#524; see
-`docs/design/opencode-stats-reader-performance.md`).
+`docs/design/archive/opencode-stats-reader-performance.md`).
 
 | overcode column | codex source |
 |---|---|

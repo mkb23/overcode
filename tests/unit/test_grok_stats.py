@@ -2,7 +2,7 @@
 
 The ``updates.jsonl``/``summary.json``/``prompt_history.jsonl`` shapes below
 are verbatim (field names, nesting) from a real Grok Build v1.0.5 session
-captured under ``~/.grok/sessions`` (the "xway" project's 413-message
+captured under ``~/.grok/sessions`` (a real project's 413-message
 session referenced in ``grok_stats.py``'s module docstring), so the fixture
 drifts only when grok's on-disk schema does — at which point
 ``TestSchemaDrift`` documents what the reader does about it.
@@ -37,7 +37,7 @@ from overcode.backends.grok_stats import (
 )
 
 LAUNCH = datetime(2026, 8, 18, 16, 54, 0)
-PROJECT_DIR = "/Users/mike/Code/xway"
+PROJECT_DIR = "/Users/user/Code/demo"
 SID = "01a015cb-a815-7d92-87a8-d3b58b5a1c2f"
 OTHER_SID = "01a015de-468d-7ac2-a049-c8513bbeb947"
 
@@ -164,8 +164,8 @@ class TestEncoding:
     def test_leading_slash_and_dots(self):
         # Appendix B: full absolute path percent-encoded, "/" -> "%2F",
         # including the leading slash; dots stay literal.
-        assert encode_cwd("/Users/mike/.claude/jobs/f6bc7dbe/tmp/probe-grok") == (
-            "%2FUsers%2Fmike%2F.claude%2Fjobs%2Ff6bc7dbe%2Ftmp%2Fprobe-grok"
+        assert encode_cwd("/Users/user/.claude/jobs/f6bc7dbe/tmp/probe-grok") == (
+            "%2FUsers%2Fuser%2F.claude%2Fjobs%2Ff6bc7dbe%2Ftmp%2Fprobe-grok"
         )
 
     def test_matches_pythons_own_quote(self):

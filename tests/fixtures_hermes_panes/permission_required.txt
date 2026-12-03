@@ -9,7 +9,7 @@
 │  ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀                                                                   humanizer, +4 more                                                                                 │
 │                                                                                                   devops: sdlc-review                                                                                │
 │  gpt-5-mini · Nous Research                                                                       email: email-inbox-triage, himalaya                                                                │
-│  /private/tmp/claude-502/-Users-mike-Code-overcode-main/756ae1e8-a4c5-4143-bd95-f59d1b0b7d47/sc…  media: gif-search, songsee, youtube-content                                                        │
+│  /private/tmp/claude-502/-Users-user-Code-overcode-main/756ae1e8-a4c5-4143-bd95-f59d1b0b7d47/sc…  media: gif-search, songsee, youtube-content                                                        │
 │  Session: 20260917_131721_8f80ea                                                                  note-taking: obsidian                                                                              │
 │                                                                                                   productivity: airtable, box, document-to-action-items, docx, google-workspace, maps, +8 more       │
 │                                                                                                   research: arxiv, competitor-news-monitor, grounded-citations, llm-wiki                             │

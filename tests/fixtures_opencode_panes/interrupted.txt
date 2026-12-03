@@ -35,5 +35,5 @@
   ┃
   ┃  Build · GPT-4o mini OpenAI                                                                                                                                               ~/.claude/jobs/f6bc7dbe/tmp/phase6
   ╹▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
-   /Users/mike/.claude/jobs/f6bc7dbe/tmp/phase6                                                                                                tab agents  ctrl+p commands    • OpenCode 1.18.19
+   /Users/user/.claude/jobs/f6bc7dbe/tmp/phase6                                                                                                tab agents  ctrl+p commands    • OpenCode 1.18.19
 

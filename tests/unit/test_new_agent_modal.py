@@ -56,7 +56,7 @@ class TestNewAgentModalState:
     def _make_modal_with_fields(self, **kwargs) -> NewAgentModal:
         """Create a modal and populate fields as show() would."""
         modal = self._make_modal()
-        directory = kwargs.get("directory", "/Users/mike/Code/myproject")
+        directory = kwargs.get("directory", "/Users/user/Code/myproject")
         defaults = kwargs.get("defaults", {"bypass_permissions": False, "agent_teams": True, "provider": "web", "wrapper": ""})
         agents = kwargs.get("agents", ["coder", "reviewer"])
         existing = kwargs.get("existing_names", {"other-agent"})
@@ -98,7 +98,7 @@ class TestNewAgentModalState:
         modal = self._make_modal_with_fields()
         assert len(modal.fields) == 10
         assert modal._field("host").value == "macbook"
-        assert modal._field("directory").value == "/Users/mike/Code/myproject"
+        assert modal._field("directory").value == "/Users/user/Code/myproject"
         assert modal._field("name").value == "myproject"
         assert modal._field("name").auto is True
         assert modal._field("agent").options == ["(none)", "coder", "reviewer"]
@@ -147,7 +147,7 @@ class TestNewAgentModalState:
 
     def test_rederive_name_when_auto(self):
         modal = self._make_modal_with_fields()
-        modal._field("directory").value = "/Users/mike/Code/other-project"
+        modal._field("directory").value = "/Users/user/Code/other-project"
         modal._rederive_name()
         assert modal._field("name").value == "other-project"
 
@@ -155,7 +155,7 @@ class TestNewAgentModalState:
         modal = self._make_modal_with_fields()
         modal._field("name").value = "custom-name"
         modal._field("name").auto = False
-        modal._field("directory").value = "/Users/mike/Code/other-project"
+        modal._field("directory").value = "/Users/user/Code/other-project"
         modal._rederive_name()
         assert modal._field("name").value == "custom-name"
 
@@ -167,7 +167,7 @@ class TestNewAgentModalState:
 
     def test_host_change_updates_directory(self):
         modal = self._make_modal_with_fields(
-            directory="/Users/mike/Code/myproject",
+            directory="/Users/user/Code/myproject",
             sister_names=["desktop"],
         )
         host = modal._field("host")
