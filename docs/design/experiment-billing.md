@@ -6,12 +6,12 @@ upstream; OpenAI format) on branch `billing-a1`: §2a. Phase B (weft tasks)
 is a proposal: see the last section.
 How-to for users: [../experiment-billing.md](../experiment-billing.md).
 
-Mike asked to measure the full cost of an experiment. That is the tokens its
+The owner asked to measure the full cost of an experiment. That is the tokens its
 agents spend *and* everything they spend outside their conversations:
 eval and sim runs calling LLM APIs, rented GPUs, storage. That spend should
 count against overcode's budgets and show in its columns.
 
-## Decisions (Mike, 2026-11-25 to 12-02)
+## Decisions (owner, 2026-11-25 to 12-02)
 
 1. **Billing codes stay coarse.** Dozens of agents share one over time
    (hundreds in all). An experiment is **not** a billing code; experiment
@@ -41,7 +41,7 @@ count against overcode's budgets and show in its columns.
    *direct* spend. The hover splits subagents vs direct, with a "probably
    <subagent>" hint from timing. It is never invisible.
 6. **EXT columns** on agent and subagent rows.
-7. **Use it locally now**: a gateway in front of Mike's `OPENAI_API_KEY`.
+7. **Use it locally now**: a gateway in front of the owner's own `OPENAI_API_KEY`.
 8. **Miscellaneous spend from the CLI**: rentals and invoices are recorded
    idempotently by `overcode spend record`, with categories. A cron job
    records one period at a time, and the command exits non-zero once the
@@ -176,7 +176,7 @@ doesn't matter.
 
 ## 2a. Phase A.1: the self-contained gateway (increment 1)
 
-Decisions (Mike, 2026-12-02): no macOS Keychain, everything works on a
+Decisions (owner, 2026-12-02): no macOS Keychain, everything works on a
 headless Ubuntu devcontainer; overcode's gateway is always the **first hop**
 (meter + budget), its upstream a configurable next hop; both API formats
 (OpenAI now; Anthropic in increment 2, direct Bedrock in 3, attribution
@@ -402,7 +402,7 @@ Open questions:
    mid-run (forward only, like `rebill`)?
 3. Does a task's spend include its sub-tasks' (a weft tree roll-up), or
    does weft sum that itself?
-4. Task budgets: Mike said not yet. If they come, do they join the tree
+4. Task budgets: not yet (owner decision). If they come, do they join the tree
    minimum in §4 as one more cap?
 5. Should unattributed spend per code nag (a badge), or only show in
    `overcode billing`?
