@@ -42,11 +42,6 @@ DATA_PATH = Path(__file__).resolve().parent / "data" / "claude_prices.json"
 # The five prices of a row, in the order a price row (``per_million``) uses
 PRICE_FIELDS = ("input", "output", "cache_write", "cache_read", "cache_write_1h")
 
-# Bedrock inference-profile prefixes (Claude Code's ``ANTHROPIC_BEDROCK_REGION_PREFIX``
-# values, plus GovCloud) and the ``anthropic.`` vendor part of a Bedrock id
-_BEDROCK_PREFIX_RE = re.compile(r"^(?:(?:global|us-gov|us|eu|apac|jp|au)\.)?anthropic\.")
-_BEDROCK_VERSION_RE = re.compile(r"-v\d+(?::\d+)?$")
-_VERTEX_VERSION_RE = re.compile(r"@\d{8}$")
 _DATE_SUFFIX_RE = re.compile(r"-20\d{6}$")
 
 
@@ -86,9 +81,6 @@ def price_key(model: Optional[str]) -> Optional[str]:
     if not isinstance(model, str) or not model.strip():
         return None
     key = bare_model_id(model.strip()).lower()
-    key = _BEDROCK_PREFIX_RE.sub("", key)
-    key = _BEDROCK_VERSION_RE.sub("", key)
-    key = _VERTEX_VERSION_RE.sub("", key)
     key = _DATE_SUFFIX_RE.sub("", key)
     if not key.startswith("claude-"):
         return None

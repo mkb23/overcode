@@ -311,11 +311,29 @@ class TestClaudePointReleases:
         ("claude-haiku-4-5-20251001", 200_000, "Hk4.5"),
         ("claude-opus-5-5[1m]", 1_000_000, "Op5.5"),
         ("anthropic/claude-fable-5-1", 1_000_000, "Fb5.1"),
+        # #562: Bedrock and Vertex spellings showed "Anthrop" and a dash
+        ("anthropic.claude-fable-5-2", 1_000_000, "Fb5.2"),
+        ("us.anthropic.claude-opus-5-5-v1:0", 1_000_000, "Op5.5"),
+        ("us.anthropic.claude-opus-5-5-v1:0[1m]", 1_000_000, "Op5.5"),
+        ("global.anthropic.claude-sonnet-4-5-20250929-v1:0", 200_000, "Sn4.5"),
+        ("us-gov.anthropic.claude-sonnet-4-5-20250929-v1:0", 200_000, "Sn4.5"),
+        ("eu.anthropic.claude-haiku-4-5-20251001-v1:0", 200_000, "Hk4.5"),
+        ("apac.anthropic.claude-sonnet-4-20250514-v1:0", 200_000, "Sn4"),
+        ("arn:aws:bedrock:us-east-1:123:inference-profile/us.anthropic.claude-opus-5-5-v1:0",
+         1_000_000, "Op5.5"),
+        ("claude-sonnet-4-5@20250929", 200_000, "Sn4.5"),
     ])
     def test_current_ids_have_windows_and_short_names(self, model, window, short):
         from overcode.history_reader import model_context_window, model_short_name
         assert model_context_window(model) == window
         assert model_short_name(model) == short
+
+    def test_application_profile_says_so(self):
+        """Its opaque id names no model: "Profile", and a dash for CTX%."""
+        from overcode.history_reader import model_context_window, model_short_name
+        arn = "arn:aws:bedrock:us-east-1:123:application-inference-profile/a1b2c3d4e5f6"
+        assert model_short_name(arn) == "Profile"
+        assert model_context_window(arn) is None
 
     @pytest.mark.parametrize("model, family", [
         ("claude-opus-5-7", "claude-opus-5"),

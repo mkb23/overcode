@@ -43,6 +43,61 @@ class TestBareModelId:
     def test_bare_id_is_unchanged(self):
         assert bare_model_id("glm-4.6") == "glm-4.6"
 
+    @pytest.mark.parametrize("model, bare", [
+        # #562: Bedrock and Vertex spellings of Claude ids
+        ("anthropic.claude-fable-5-2", "claude-fable-5-2"),
+        ("us.anthropic.claude-opus-5-5-v1:0", "claude-opus-5-5"),
+        ("us.anthropic.claude-opus-5-5-v1:0[1m]", "claude-opus-5-5"),
+        ("US.ANTHROPIC.CLAUDE-OPUS-5-5-V1:0", "CLAUDE-OPUS-5-5"),
+        ("us-gov.anthropic.claude-sonnet-4-5-20250929-v1:0", "claude-sonnet-4-5-20250929"),
+        ("apac.anthropic.claude-sonnet-4-20250514-v1:0", "claude-sonnet-4-20250514"),
+        ("global.anthropic.claude-haiku-4-5-20251001-v1:0", "claude-haiku-4-5-20251001"),
+        ("arn:aws:bedrock:us-east-1:123:inference-profile/eu.anthropic.claude-opus-5-5-v1:0",
+         "claude-opus-5-5"),
+        ("arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-sonnet-4-5-20250929-v1:0",
+         "claude-sonnet-4-5-20250929"),
+        # the Vertex date is kept: a dated id can have its own row
+        ("claude-sonnet-4-5@20250929", "claude-sonnet-4-5-20250929"),
+    ])
+    def test_bedrock_and_vertex_spellings(self, model, bare):
+        assert bare_model_id(model) == bare
+
+    def test_non_claude_ids_keep_their_version(self):
+        assert bare_model_id("meta.llama3-70b-instruct-v1:0") == "meta.llama3-70b-instruct-v1:0"
+        assert bare_model_id("anthropic.titan-v1:0") == "anthropic.titan-v1:0"
+
+    def test_application_profile(self):
+        arn = "arn:aws:bedrock:us-east-1:123:application-inference-profile/a1b2c3d4e5f6"
+        assert model_metadata.is_application_profile(arn)
+        assert not model_metadata.is_application_profile("us.anthropic.claude-opus-5-5-v1:0")
+        assert not model_metadata.is_application_profile(None)
+
+
+class TestLookupFallbacks:
+    """#562: a normalised id must still find what older catalogs keyed under
+    a Bedrock spelling."""
+
+    @pytest.fixture
+    def catalog(self, monkeypatch):
+        models = {}
+        monkeypatch.setattr(model_metadata, "active_catalog", lambda: {"models": models})
+        return models
+
+    def test_old_bedrock_key(self, catalog):
+        catalog["apac.anthropic.claude-x-9-v1:0"] = {"context": 300_000}
+        assert model_metadata.context_window("apac.anthropic.claude-x-9-v1:0") == 300_000
+
+    def test_dated_id_never_borrows_undated_row(self, catalog):
+        # The bundled snapshot has claude-sonnet-4 at 1M; its dated
+        # release is 200K. A dash beats a wrong number (#469).
+        catalog["claude-x-9"] = {"context": 1_000_000}
+        assert model_metadata.context_window("us.anthropic.claude-x-9-20260101-v1:0") is None
+
+    def test_exact_row_wins(self, catalog):
+        catalog["claude-x-9"] = {"context": 300_000}
+        catalog["claude-x-9-20260101"] = {"context": 100_000}
+        assert model_metadata.context_window("claude-x-9@20260101") == 100_000
+
 
 class TestTranscode:
     def test_first_party_provider_wins_over_reseller(self):

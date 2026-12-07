@@ -6,7 +6,6 @@ third-party models (OpenAI, etc.) used across the codebase — agent sessions
 and the AI summariser.
 """
 
-import re
 from dataclasses import dataclass, replace
 from typing import Optional
 
@@ -265,8 +264,7 @@ def priced_by_family(model: Optional[str]) -> bool:
 # profile (which wraps one or the other; overcode cannot see which) are
 # billed at the model's ``regional`` multiple.
 BEDROCK_GLOBAL = "global"
-BEDROCK_PREFIXES = ("global", "us-gov", "us", "eu", "apac", "jp", "au")
-_BEDROCK_ID_PREFIX_RE = re.compile(r"^(global|us-gov|us|eu|apac|jp|au)\.anthropic\.")
+BEDROCK_PREFIXES = model_metadata.BEDROCK_PREFIXES
 
 
 def bedrock_routing(*, model: Optional[str] = None, prefix: Optional[str] = None,
@@ -284,14 +282,12 @@ def bedrock_routing(*, model: Optional[str] = None, prefix: Optional[str] = None
     """
     text = (model or "").strip().lower()
     if text.startswith("arn:"):
-        if ":application-inference-profile/" in text:
+        if model_metadata.is_application_profile(text):
             return "profile"
         text = text.rsplit("/", 1)[-1]
-    match = _BEDROCK_ID_PREFIX_RE.match(text)
+    match = model_metadata.BEDROCK_ID_PREFIX_RE.match(text)
     if match:
-        return match.group(1)
-    if text.startswith("anthropic."):
-        return "in-region"
+        return match.group(1) or "in-region"
     chosen = (prefix or "").strip().lower().rstrip(".")
     if chosen in BEDROCK_PREFIXES:
         return chosen

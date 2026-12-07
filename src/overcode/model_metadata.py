@@ -114,18 +114,40 @@ INCLUDED_PROVIDERS: List[str] = PROVIDER_PRIORITY + [
 # Trailing capacity-variant suffix, e.g. the "[1m]" in "claude-opus-5[1m]".
 _CAPACITY_SUFFIX_RE = re.compile(r"\[[^\]]*\]$")
 
+# Bedrock inference-profile prefixes (Claude Code's ``ANTHROPIC_BEDROCK_REGION_PREFIX``
+# values, plus GovCloud) and the ``anthropic.`` vendor part of a Bedrock id.
+# The one copy of these rules: pricing and the price table use them too (#562).
+BEDROCK_PREFIXES = ("global", "us-gov", "us", "eu", "apac", "jp", "au")
+BEDROCK_ID_PREFIX_RE = re.compile(rf"^(?:({'|'.join(BEDROCK_PREFIXES)})\.)?anthropic\.", re.I)
+_BEDROCK_VERSION_RE = re.compile(r"-v\d+(?::\d+)?$", re.I)
+_VERTEX_DATE_RE = re.compile(r"@(\d{8})$")
+
 
 def bare_model_id(model: str) -> str:
     """Normalise a model id to the bare form the lookup tables key on.
 
-    Strips an opencode-style ``provider/model`` qualifier (keeping only the
-    last path segment, so ``openrouter/qwen/qwen3-coder`` → ``qwen3-coder``)
-    and a trailing bracketed capacity suffix (``claude-opus-5[1m]`` →
-    ``claude-opus-5``). Case is preserved; callers that need
-    case-insensitive matching lower() the result.
+    Strips an opencode-style ``provider/model`` qualifier or an ARN's path
+    (keeping only the last segment, so ``openrouter/qwen/qwen3-coder`` →
+    ``qwen3-coder``), a trailing bracketed capacity suffix
+    (``claude-opus-5[1m]`` → ``claude-opus-5``), and the Bedrock and Vertex
+    spellings of Claude ids: ``us.anthropic.claude-opus-5-5-v1:0`` →
+    ``claude-opus-5-5``, ``claude-sonnet-4-5@20250929`` →
+    ``claude-sonnet-4-5-20250929`` (the date kept: a dated id can have its
+    own row). Case is preserved; callers that need case-insensitive
+    matching lower() the result.
     """
     bare = model.rsplit("/", 1)[-1] if "/" in model else model
-    return _CAPACITY_SUFFIX_RE.sub("", bare)
+    bare = _CAPACITY_SUFFIX_RE.sub("", bare)
+    claude = BEDROCK_ID_PREFIX_RE.sub("", bare)
+    if claude.lower().startswith("claude"):
+        bare = _VERTEX_DATE_RE.sub(r"-\1", _BEDROCK_VERSION_RE.sub("", claude))
+    return bare
+
+
+def is_application_profile(model: Optional[str]) -> bool:
+    """Whether a model id is a Bedrock application inference profile ARN,
+    whose opaque id does not say which model it wraps."""
+    return ":application-inference-profile/" in (model or "").lower()
 
 
 @dataclass(frozen=True)
@@ -495,13 +517,22 @@ def lookup(model: Optional[str]) -> Optional[ModelMetadata]:
 
     Accepts every spelling the backends report — bare (``glm-4.6``),
     opencode-qualified (``zai/glm-4.6``), capacity-suffixed
-    (``claude-opus-5[1m]``) — and matches case-insensitively.
+    (``claude-opus-5[1m]``), Bedrock and Vertex — and matches
+    case-insensitively. A Bedrock id falls back to the spelling older
+    catalogs keyed it under. A dated id never borrows its undated row: the
+    two can have different windows (#469: a dash, not a wrong number).
     """
     if not model:
         return None
+    models = active_catalog().get("models", {})
     key = bare_model_id(model).lower()
-    record = active_catalog().get("models", {}).get(key)
-    if not isinstance(record, dict):
+    legacy = _CAPACITY_SUFFIX_RE.sub("", model.rsplit("/", 1)[-1]).lower()
+    for candidate in (key, legacy):
+        record = models.get(candidate)
+        if isinstance(record, dict):
+            key = candidate
+            break
+    else:
         return None
     return ModelMetadata(
         id=key,

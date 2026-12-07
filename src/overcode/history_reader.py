@@ -393,9 +393,14 @@ def model_short_name(model: Optional[str]) -> str:
         "some-new-model" → "some-new-model" (unrecognized: shown verbatim,
             provider-qualifier stripped, not a dash — there's no wrong
             number to avoid here, just an unabbreviated name)
+        "us.anthropic.claude-opus-5-5-v1:0" (Bedrock) → "Op5.5"
+        "arn:…:application-inference-profile/a1b2c3" → "Profile" (the id
+            does not say which model it wraps)
     """
     if not model:
         return ""
+    if model_metadata.is_application_profile(model):
+        return "Profile"
     bare = _bare_model_id(model)
     known = MODEL_SHORT_NAMES.get(bare)
     if known is not None:
@@ -420,7 +425,7 @@ def model_context_window(model: Optional[str]) -> Optional[int]:
     curated = curated_context_window(model)
     if curated is not None:
         return curated[1]
-    return model_metadata.context_window(_bare_model_id(model))
+    return model_metadata.context_window(model)
 
 
 def provider_from_message_id(msg_id: Optional[str]) -> Optional[str]:
