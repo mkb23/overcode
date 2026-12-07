@@ -290,8 +290,8 @@ COMMANDS: Tuple[PaletteCommand, ...] = (
     _C("toggle_copy_mode", "Copy mode", "View", "mouse select clipboard text",
        state=lambda app: _toggle(getattr(app, "_copy_mode", False))),
     _C("resize_focused_window", "Resize agent to pane", "View", "fit size", agent=True),
-    _C("split_grow", "Grow monitor pane", "View", "split bigger taller resize"),
-    _C("split_shrink", "Shrink monitor pane", "View", "split smaller shorter resize"),
+    _C("split_grow", "Grow monitor pane", "View", "split bigger taller wider resize"),
+    _C("split_shrink", "Shrink monitor pane", "View", "split smaller shorter narrower resize"),
     _C("toggle_help", "Help and status legend", "View", "keyboard shortcuts cheat sheet"),
 
     # Display — what the agent list shows

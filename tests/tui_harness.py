@@ -349,14 +349,15 @@ def _check_painted(widget, lines: list, what: str) -> None:
             f"{what} line {i}: painted\n  {painted[i]!r}\nexpected\n  {want!r}")
 
 
-def _check_cells(line: str, cells: list, widths: list, width: int, what: str) -> None:
+def _check_cells(line: str, cells: list, widths: list, width: int, what: str,
+                 summary: bool = True) -> None:
     """Each non-empty cell starts at its column's x (the sum of the widths
     before it), up to where the grid is cut (``grid_room``: the summary
     keeps its minimum). A 0-width column (dropped to fit, fit_widths) is
     not drawn."""
     from overcode.summary_columns import grid_room
 
-    width = grid_room(widths, width) if widths else width
+    width = grid_room(widths, width, summary) if widths else width
     x = 0
     for j, cell in enumerate(cells):
         if j < len(widths) and widths[j] == 0:
@@ -425,8 +426,12 @@ def assert_layout_invariants(app) -> None:
                 raise
             line = row.render().plain
             _check_painted(row, [line], what)
-        _check_cells(line, [c.plain for c in row.row_cells()], widths, width, what)
-        if width >= SUMMARY_MIN_WIDTH + 3:
+        _check_cells(line, [c.plain for c in row.row_cells()], widths, width, what,
+                     row.has_summary)
+        if not row.has_summary:
+            # The sidebar (#564): status and name, no summary
+            assert " │ " not in line, f"{what}: a summary in the sidebar"
+        elif width >= SUMMARY_MIN_WIDTH + 3:
             assert " │ " in line, f"{what}: no summary"
             assert cell_len_(line.split(" │ ")[-1]) >= SUMMARY_MIN_WIDTH, f"{what}: summary squeezed"
         if " │ " in line:
@@ -448,8 +453,10 @@ def assert_layout_invariants(app) -> None:
             if cells is None:
                 continue  # a detail line: free text from the NAME column
             assert [c.id for c in rows._columns] == ids, f"{what}: other columns"
+            summary = rows.parent_row is None or rows.parent_row.has_summary
             _check_cells(line, ["".join(t for t, _ in segs) for segs in cells], widths,
-                         width, f"{what} line {i}")
+                         width, f"{what} line {i}", summary)
+            assert summary or " │ " not in line, f"{what} line {i}: a summary in the sidebar"
             if " │ " in line:
                 bar = cell_len_(line[:line.index(" │ ")])
                 if bar + 3 <= width:

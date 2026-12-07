@@ -109,6 +109,46 @@ async def test_layout_follows_a_resize(make_tui):
                 raise AssertionError(f"resized to {width}: {e}") from e
 
 
+SIDEBAR_WIDTHS = [20, 28, 32, 40]
+
+
+@pytest.mark.parametrize("width", SIDEBAR_WIDTHS)
+async def test_sidebar_rows_are_status_and_name(make_tui, width):
+    """#564: in a slim left pane every row is the status, the alert, the fold
+    marker and the name, at whatever detail level; no summary, no column
+    header, no timeline or usage bar; the name gets the rest of the pane."""
+    from overcode.summary_columns import SIDEBAR_COLUMNS
+    engine = GridEngine()
+    engine.publish(engine.snapshot_now())
+    app = make_tui(_named_agents(), engine=engine, size=(width, 40), layout="sidebar")
+    async with app.run_test(size=(width, 40)) as pilot:
+        rows = await _open(pilot, engine)
+        assert rows.lines
+        for level in app.SUMMARY_LEVELS:
+            app._set_summary_level(level)
+            await _settle(pilot)
+            try:
+                assert_layout_invariants(app)
+            except AssertionError as e:
+                raise AssertionError(f"sidebar {width} cols, {level}: {e}") from e
+            _shot(app, f"sidebar-{width}-{level}")
+        for widget in app._get_widgets_in_session_order():
+            assert {c.id for c in widget.visible_columns()} <= SIDEBAR_COLUMNS
+            line = widget.render().plain
+            if width >= 28:
+                assert widget.session.name in line, line
+        for selector in ("Header", "#daemon-status", "#timeline", "#column-headers"):
+            assert not app.query_one(selector).display, selector
+        app.action_cycle_summary_content()  # a notice, not a hidden mode change
+        assert app.summary_content_mode == "ai_short"
+
+
+async def test_sidebar_footer_fits(make_tui):
+    app = make_tui([], size=(28, 20), layout="sidebar")
+    async with app.run_test(size=(28, 20)):
+        assert len(app._build_footer_text().plain) <= 26
+
+
 class TripEngine(GridEngine):
     """GridEngine plus every spend cell's variants: alpha's trip reset (↺ on
     TOK / ENRG / $ / Q%), bravo's SUB$ on trips, quotas and a window burn

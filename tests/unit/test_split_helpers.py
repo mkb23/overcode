@@ -13,8 +13,16 @@ import subprocess
 from unittest.mock import MagicMock, patch
 
 import pytest
+import typer
 
 from overcode.cli import split as split_mod
+
+
+@pytest.fixture(autouse=True)
+def _private_config(tmp_path, monkeypatch):
+    """tmux.layout and the sidebar width are config: each test its own."""
+    from overcode import config
+    monkeypatch.setattr(config, "CONFIG_PATH", tmp_path / "config.yaml")
 
 
 class TestAcquireSetupLock:
@@ -733,6 +741,75 @@ class TestSplitWindowNeverInAgentsGroup:
         assert after == (["a1"], ["a1"], ["overcode-tmux"])
 
 
+class TestSidebarLayout:
+    """#564: the split as a slim monitor on the left, the agent on the right."""
+
+    def _record(self, monkeypatch):
+        calls = []
+
+        def fake_tmux(*args, **_kw):
+            calls.append(args)
+            return MagicMock(returncode=0, stdout="")
+
+        monkeypatch.setattr(split_mod, "_tmux", fake_tmux)
+        monkeypatch.setattr(split_mod, "get_pane_base_index", lambda: 0)
+        return calls
+
+    def test_stacked_splits_below_at_the_ratio(self, monkeypatch):
+        calls = self._record(monkeypatch)
+        split_mod._split_agent_pane("stacked", 25, "attach")
+        assert calls == [("split-window", "-v", "-t", "overcode:overcode-tmux", "-l", "75%", "attach")]
+
+    def test_sidebar_splits_beside_and_pins_the_width(self, monkeypatch):
+        calls = self._record(monkeypatch)
+        from overcode import config
+        config.set_tmux_sidebar_width(30)
+        split_mod._split_agent_pane("sidebar", 25, "attach")
+        assert calls[0] == ("split-window", "-h", "-t", "overcode:overcode-tmux", "attach")
+        assert ("set-hook", "-w", "-t", "overcode:overcode-tmux", "window-resized",
+                "resize-pane -t overcode:overcode-tmux.0 -x 30") in calls
+        assert calls[-1] == ("resize-pane", "-t", "overcode:overcode-tmux.0", "-x", "30")
+
+    @pytest.mark.parametrize("at_bottom, layout", [("1", "sidebar"), ("0", "stacked"), ("", "stacked")])
+    def test_layout_of_the_existing_split(self, monkeypatch, at_bottom, layout):
+        monkeypatch.setattr(split_mod, "_tmux_output", lambda *a: at_bottom)
+        monkeypatch.setattr(split_mod, "get_pane_base_index", lambda: 0)
+        assert split_mod._split_layout_of("overcode") == layout
+
+    def test_unknown_layout_is_refused(self, monkeypatch):
+        monkeypatch.setattr(split_mod, "open_split", lambda *a, **k: pytest.fail("opened"))
+        with pytest.raises(typer.Exit):
+            split_mod.tmux_layout(layout="sideways")
+
+    def test_layout_option_is_saved(self, monkeypatch):
+        from overcode import config
+        opened = []
+        monkeypatch.setattr(split_mod, "open_split", lambda *a, **k: opened.append(a))
+        split_mod.tmux_layout(layout="sidebar")
+        assert config.get_tmux_layout() == "sidebar" and opened
+
+
+class TestSidebarConfig:
+    def test_defaults(self):
+        from overcode import config
+        assert config.get_tmux_layout() == "stacked"
+        assert config.get_tmux_sidebar_width() == config.SIDEBAR_WIDTH_DEFAULT
+
+    def test_width_is_kept_in_range(self):
+        from overcode import config
+        config.set_tmux_sidebar_width(3)
+        assert config.get_tmux_sidebar_width() == config.SIDEBAR_WIDTH_RANGE[0]
+        config.set_tmux_sidebar_width(999)
+        assert config.get_tmux_sidebar_width() == config.SIDEBAR_WIDTH_RANGE[1]
+
+    def test_bad_values_fall_back(self, monkeypatch):
+        from overcode import config
+        values = {"tmux.layout": "diagonal", "tmux.sidebar_width": "wide"}
+        monkeypatch.setattr(config, "_get_config_value", lambda key, default=None: values.get(key, default))
+        assert config.get_tmux_layout() == "stacked"
+        assert config.get_tmux_sidebar_width() == config.SIDEBAR_WIDTH_DEFAULT
+
+
 class TestRelaunchSwitchesCallerClient:
     """`overcode tmux` re-run from inside tmux while the split is healthy.
 
@@ -772,11 +849,15 @@ class TestRelaunchSwitchesCallerClient:
         monkeypatch.setattr(split_mod, "_find_overcode_cmd", lambda: "overcode")
         monkeypatch.setattr(split_mod, "_find_existing_split_window", lambda s: "@7")
         monkeypatch.setattr(split_mod, "_is_split_window_healthy", lambda w: True)
+        monkeypatch.setattr(split_mod, "_unzoom_split_window", lambda s: None)
+        monkeypatch.setattr(split_mod, "_split_layout_of", lambda s: self.split_layout)
         monkeypatch.setattr(split_mod, "get_pane_base_index", lambda: 0)
         monkeypatch.setattr(split_mod.time, "sleep", lambda _s: None)
 
         split_mod._tmux_layout_locked("agents", 33, printed.append)
         return calls, printed
+
+    split_layout = "stacked"
 
     @staticmethod
     def _switches(calls):
@@ -822,6 +903,13 @@ class TestRelaunchSwitchesCallerClient:
         )
         assert self._switches(calls) == []
         assert len(self._respawns(calls)) == 1
+
+    def test_split_of_the_other_layout_is_rebuilt(self, monkeypatch):
+        # tmux.layout says stacked; the running split is a sidebar (#564)
+        self.split_layout = "sidebar"
+        calls, printed = self._run(monkeypatch, caller_tty="/dev/pts/13", clients=[])
+        assert ("kill-window", "-t", "@7") in calls
+        assert any("Rebuilding" in p and "stacked" in p for p in printed)
 
     def test_unknown_client_without_real_client_prints_hint(self, monkeypatch):
         calls, printed = self._run(monkeypatch, caller_tty="", clients=["/dev/pts/21"])

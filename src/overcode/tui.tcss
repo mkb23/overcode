@@ -234,6 +234,13 @@ SessionSummary:focus.list-mode {
     display: block;
 }
 
+/* Sidebar layout (#564): notices take the slim pane's width, not
+   Textual's half of it */
+Screen.sidebar Toast {
+    width: 100%;
+    max-width: 100%;
+}
+
 /* engine.sock is absent or dropped (0.6.0): an overlay just under the
    status bar, so showing it never moves a row; the rows dim to say they are
    the last known state. */

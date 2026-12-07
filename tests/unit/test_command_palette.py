@@ -350,7 +350,7 @@ class TestFooter:
     def _footer(self, toggle=None, mode="agents"):
         from types import SimpleNamespace
         from overcode.tui import SupervisorTUI
-        app = SimpleNamespace(tui_mode=mode)
+        app = SimpleNamespace(tui_mode=mode, sidebar=False)
         with patch("overcode.config.get_tmux_toggle_key", return_value=toggle):
             return SupervisorTUI._build_footer_text(app).plain
 

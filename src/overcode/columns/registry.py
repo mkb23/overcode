@@ -823,10 +823,18 @@ def _own_visible(col: SummaryColumn, level: str, overrides: dict,
     return base
 
 
+# The sidebar layout (#564): a slim left pane shows only what tells agents
+# apart and says which need you. Not a detail level `s` cycles through:
+# rows get it while the layout is sidebar, whatever level is chosen.
+SIDEBAR_LEVEL = "sidebar"
+SIDEBAR_COLUMNS = frozenset({"status_symbol", "unvisited_alert", "expand_icon", "agent_name"})
+
+
 def resolve_column_visible(col: SummaryColumn, level: str, overrides: dict,
                            uniform: Optional[dict] = None) -> bool:
     """Determine if a column is visible at a given level with user overrides.
 
+    - sidebar: exactly SIDEBAR_COLUMNS, overrides ignored
     - full: default True for all columns, but explicit False overrides still apply
     - low/med/high: start from col.detail_levels default, then apply overrides
     - a column in ``uniform`` (see uniform_columns) is hidden unless the
@@ -836,6 +844,8 @@ def resolve_column_visible(col: SummaryColumn, level: str, overrides: dict,
       as that column is; ``requires``: only while that column would show;
       ``replaced_by``: off while that column shows
     """
+    if level == SIDEBAR_LEVEL:
+        return col.id in SIDEBAR_COLUMNS
     if col.follows:
         leader = COLUMNS_BY_ID.get(col.follows)
         return leader is not None and resolve_column_visible(leader, level, overrides, uniform)

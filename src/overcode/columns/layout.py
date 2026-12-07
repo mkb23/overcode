@@ -15,12 +15,19 @@ SUMMARY_MIN_WIDTH = 24
 SUMMARY_BAR_WIDTH = 3  # " │ "
 
 
-def grid_room(column_widths: List[int], width: int) -> int:
+def summary_room(width: int, summary: bool = True) -> int:
+    """Cells of a `width`-cell row the column grid may take: all but the
+    summary's bar and minimum, or all of it in a row with no summary (the
+    sidebar layout, #564)."""
+    return max(0, width - SUMMARY_BAR_WIDTH - SUMMARY_MIN_WIDTH) if summary else width
+
+
+def grid_room(column_widths: List[int], width: int, summary: bool = True) -> int:
     """How much of the column grid a `width`-cell TUI row shows: all of it,
     or the whole columns that leave the summary its SUMMARY_MIN_WIDTH
     cells. Agent rows, virtual rows and the header cut the grid at this
     same x."""
-    room = max(0, width - SUMMARY_BAR_WIDTH - SUMMARY_MIN_WIDTH)
+    room = summary_room(width, summary)
     edge = 0
     for w in column_widths:
         if edge + w > room:
@@ -35,7 +42,7 @@ def fit_widths(column_widths: List[int], droppable: List[bool], width: int) -> L
     grid fits (or none is left to drop: grid_room then cuts the rest).
     A 0-width column is not drawn (pad_and_join_cells, render_header_cells),
     so rows, the header and hover all lose the same columns."""
-    room = max(0, width - SUMMARY_BAR_WIDTH - SUMMARY_MIN_WIDTH)
+    room = summary_room(width)
     widths = list(column_widths)
     total = sum(widths)
     for i in reversed(range(len(widths))):
@@ -48,7 +55,7 @@ def fit_widths(column_widths: List[int], droppable: List[bool], width: int) -> L
 
 
 def column_at(x: int, column_ids: List[str], column_widths: List[int],
-              width: Optional[int] = None) -> Optional[str]:
+              width: Optional[int] = None, summary: bool = True) -> Optional[str]:
     """The column under cell offset `x` of an aligned row, or None.
 
     `column_ids` and `column_widths` are parallel: the visible columns in
@@ -58,7 +65,7 @@ def column_at(x: int, column_ids: List[str], column_widths: List[int],
     """
     if x < 0:
         return None
-    if width is not None and x >= grid_room(column_widths, width):
+    if width is not None and x >= grid_room(column_widths, width, summary):
         return None
     edge = 0
     for col_id, w in zip(column_ids, column_widths):

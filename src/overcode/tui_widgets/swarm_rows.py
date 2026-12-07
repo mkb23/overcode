@@ -132,6 +132,8 @@ class SwarmRows(Static, can_focus=False):
         ids = [c.id for c in self._columns]
         name_x = sum(widths[:ids.index("agent_name")]) if "agent_name" in ids and widths else 0
         emoji_free = self._emoji_free
+        parent = self.parent_row
+        summary = parent.has_summary if parent is not None else True
         for i, line in enumerate(self.lines):
             if i:
                 text.append("\n")
@@ -147,14 +149,15 @@ class SwarmRows(Static, can_focus=False):
                 if widths and len(widths) == len(texts):
                     grid = pad_and_join_cells(texts, widths)
                     # Cut where the agent rows cut theirs (grid_room)
-                    grid.truncate(grid_room(widths, width), overflow="crop")
+                    grid.truncate(grid_room(widths, width, summary), overflow="crop")
                     row.append_text(grid)
                 else:
                     for t in texts:
                         row.append_text(t)
-                row.append(" │ ", style="bold dim")
-                words, style = virtual_summary(line, mode, emoji_free)
-                row.append(words, style=style)
+                if summary:
+                    row.append(" │ ", style="bold dim")
+                    words, style = virtual_summary(line, mode, emoji_free)
+                    row.append(words, style=style)
             row.truncate(width, overflow="crop", pad=True)
             text.append_text(row)
         self.display = bool(self.lines)
@@ -198,8 +201,10 @@ class SwarmRows(Static, can_focus=False):
         if (offset is not None and self._paint_args is not None
                 and 0 <= offset.y < len(self._ctxs) and self._ctxs[offset.y] is not None):
             from ..summary_columns import COLUMNS_BY_ID
+            parent = self.parent_row
             col = COLUMNS_BY_ID.get(column_at(offset.x, [c.id for c in self._columns],
-                                              self._paint_args[0], self.content_size.width or None))
+                                              self._paint_args[0], self.content_size.width or None,
+                                              parent.has_summary if parent is not None else True))
             if col is not None and col.virtual_hover is not None:
                 tip = col.virtual_hover(self._ctxs[offset.y])
         # Re-assigning an equal popup would re-show it: only a change goes in

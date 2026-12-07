@@ -19,7 +19,7 @@ class TestToggleTimeline:
         mock_timeline = MagicMock()
         mock_timeline.display = True
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.query_one.return_value = mock_timeline
         mock_tui._prefs = MagicMock()
 
@@ -37,7 +37,7 @@ class TestToggleTimeline:
         mock_timeline = MagicMock()
         mock_timeline.display = False
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.query_one.return_value = mock_timeline
         mock_tui._prefs = MagicMock()
 
@@ -53,7 +53,7 @@ class TestToggleTimeline:
         from overcode.tui_actions.view import ViewActionsMixin
         from textual.css.query import NoMatches
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.query_one.side_effect = NoMatches()
 
         # Should not raise
@@ -71,7 +71,7 @@ class TestToggleHelp:
         mock_overlay = MagicMock()
         mock_overlay.has_class.return_value = False
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.query_one.return_value = mock_overlay
 
         ViewActionsMixin.action_toggle_help(mock_tui)
@@ -86,7 +86,7 @@ class TestToggleHelp:
         mock_overlay = MagicMock()
         mock_overlay.has_class.return_value = True
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.query_one.return_value = mock_overlay
 
         ViewActionsMixin.action_toggle_help(mock_tui)
@@ -99,7 +99,7 @@ class TestToggleHelp:
         from overcode.tui_actions.view import ViewActionsMixin
         from textual.css.query import NoMatches
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.query_one.side_effect = NoMatches()
 
         # Should not raise
@@ -115,7 +115,7 @@ class TestResizeFocusedWindow:
 
         from overcode.tui_split import NULL_SPLIT
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.split = NULL_SPLIT
 
         with patch("subprocess.run") as run:
@@ -134,7 +134,7 @@ class TestCycleSummary:
 
         widget1 = MagicMock()
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.summary_level_index = 0
         mock_tui.SUMMARY_LEVELS = ["low", "med", "high", "full"]
         mock_tui.query.return_value = [widget1]
@@ -155,7 +155,7 @@ class TestCycleSummary:
         """Should wrap back to index 0 when at the last level."""
         from overcode.tui_actions.view import ViewActionsMixin
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.summary_level_index = 3  # Last (full)
         mock_tui.SUMMARY_LEVELS = ["low", "med", "high", "full"]
         mock_tui.query.return_value = []
@@ -178,7 +178,7 @@ class TestCycleSummaryContent:
 
         widget1 = MagicMock()
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.summary_content_mode = "ai_short"
         mock_tui.SUMMARY_CONTENT_MODES = [
             "ai_short", "ai_long", "orders", "annotation", "heartbeat", "last_command"
@@ -198,7 +198,7 @@ class TestCycleSummaryContent:
         """Should wrap back to first mode when at the end."""
         from overcode.tui_actions.view import ViewActionsMixin
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.summary_content_mode = "last_command"
         mock_tui.SUMMARY_CONTENT_MODES = [
             "ai_short", "ai_long", "orders", "annotation", "heartbeat", "last_command"
@@ -214,7 +214,7 @@ class TestCycleSummaryContent:
         """Should start from index 0 if current mode is not in the list."""
         from overcode.tui_actions.view import ViewActionsMixin
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.summary_content_mode = "nonexistent"
         mock_tui.SUMMARY_CONTENT_MODES = [
             "ai_short", "ai_long", "orders", "annotation", "heartbeat", "last_command"
@@ -235,7 +235,7 @@ class TestCycleSummaryContent:
         modes = SupervisorTUI.SUMMARY_CONTENT_MODES
         assert modes == ["ai_short", "ai_long", "orders", "annotation", "heartbeat",
                          "last_command", "result"]
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.summary_content_mode = "last_command"
         mock_tui.SUMMARY_CONTENT_MODES = modes
         mock_tui.query.return_value = []
@@ -255,7 +255,7 @@ class TestToggleShowTerminated:
         """Should toggle show_terminated on and refresh widgets."""
         from overcode.tui_actions.view import ViewActionsMixin
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.show_terminated = False
         mock_tui._terminated_sessions = ["s1", "s2"]
         mock_tui._prefs = MagicMock()
@@ -274,7 +274,7 @@ class TestToggleShowTerminated:
         """Should toggle show_terminated off and refresh widgets."""
         from overcode.tui_actions.view import ViewActionsMixin
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.show_terminated = True
         mock_tui._terminated_sessions = []
         mock_tui._prefs = MagicMock()
@@ -299,7 +299,7 @@ class TestToggleHideAsleep:
         session2 = MagicMock()
         session2.is_asleep = False
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.hide_asleep = False
         mock_tui.sessions = [session1, session2]
         mock_tui._prefs = MagicMock()
@@ -319,7 +319,7 @@ class TestToggleHideAsleep:
         """Should toggle hide_asleep off and show visible count."""
         from overcode.tui_actions.view import ViewActionsMixin
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.hide_asleep = True
         mock_tui.sessions = []
         mock_tui._prefs = MagicMock()
@@ -336,7 +336,7 @@ class TestSetSortMode:
 
     @staticmethod
     def _tui(mode="alphabetical", reversed_=False):
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui._prefs = MagicMock()
         mock_tui._prefs.sort_mode = mode
         mock_tui._prefs.sort_reversed = reversed_
@@ -407,7 +407,7 @@ class TestBaselineBack:
         """Should increment baseline_minutes by 15."""
         from overcode.tui_actions.view import ViewActionsMixin
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.baseline_minutes = 30
         mock_tui._prefs = MagicMock()
 
@@ -422,7 +422,7 @@ class TestBaselineBack:
         """Should not exceed 180 minutes (3 hours)."""
         from overcode.tui_actions.view import ViewActionsMixin
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.baseline_minutes = 170
         mock_tui._prefs = MagicMock()
 
@@ -434,7 +434,7 @@ class TestBaselineBack:
         """Should stay at 180 when already at max."""
         from overcode.tui_actions.view import ViewActionsMixin
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.baseline_minutes = 180
         mock_tui._prefs = MagicMock()
 
@@ -450,7 +450,7 @@ class TestBaselineForward:
         """Should decrement baseline_minutes by 15."""
         from overcode.tui_actions.view import ViewActionsMixin
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.baseline_minutes = 45
         mock_tui._prefs = MagicMock()
 
@@ -465,7 +465,7 @@ class TestBaselineForward:
         """Should not go below 0."""
         from overcode.tui_actions.view import ViewActionsMixin
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.baseline_minutes = 10
         mock_tui._prefs = MagicMock()
 
@@ -481,7 +481,7 @@ class TestBaselineReset:
         """Should reset baseline_minutes to 0."""
         from overcode.tui_actions.view import ViewActionsMixin
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.baseline_minutes = 90
         mock_tui._prefs = MagicMock()
 
@@ -500,7 +500,7 @@ class TestNotifyBaselineChange:
         """Should show 'now' when baseline is 0."""
         from overcode.tui_actions.view import ViewActionsMixin
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.baseline_minutes = 0
 
         ViewActionsMixin._notify_baseline_change(mock_tui)
@@ -513,7 +513,7 @@ class TestNotifyBaselineChange:
         """Should show '-30m' for 30 minutes."""
         from overcode.tui_actions.view import ViewActionsMixin
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.baseline_minutes = 30
 
         ViewActionsMixin._notify_baseline_change(mock_tui)
@@ -524,7 +524,7 @@ class TestNotifyBaselineChange:
         """Should show '-2h' for 120 minutes."""
         from overcode.tui_actions.view import ViewActionsMixin
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.baseline_minutes = 120
 
         ViewActionsMixin._notify_baseline_change(mock_tui)
@@ -537,7 +537,7 @@ class TestNotifyBaselineChange:
         """Should show '-1h30m' for 90 minutes."""
         from overcode.tui_actions.view import ViewActionsMixin
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.baseline_minutes = 90
 
         ViewActionsMixin._notify_baseline_change(mock_tui)
@@ -548,7 +548,7 @@ class TestNotifyBaselineChange:
         """Should show '-3h' for 180 minutes."""
         from overcode.tui_actions.view import ViewActionsMixin
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.baseline_minutes = 180
 
         ViewActionsMixin._notify_baseline_change(mock_tui)
@@ -570,7 +570,7 @@ class TestToggleShowDone:
         session3 = MagicMock()
         session3.status = "done"
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.show_done = False
         mock_tui.sessions = [session1, session2, session3]
 
@@ -589,7 +589,7 @@ class TestToggleShowDone:
         """Should toggle show_done off, remember it, and refresh widgets."""
         from overcode.tui_actions.view import ViewActionsMixin
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.show_done = True
         mock_tui.sessions = []
 
@@ -609,7 +609,7 @@ class TestToggleShowDone:
         session1 = MagicMock()
         session1.status = "done"
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.show_done = False
         mock_tui.sessions = [session1]
 
@@ -625,7 +625,7 @@ class TestToggleShowDone:
         session1 = MagicMock()
         session1.status = "active"
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.show_done = False
         mock_tui.sessions = [session1]
 
@@ -657,7 +657,7 @@ class TestFoldChildren:
         parent_session, child_session = _parent_and_child()
         parent_widget = MagicMock()
         parent_widget.session = parent_session
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.sessions = [parent_session, child_session]
         mock_tui.collapsed_parents = set()
         mock_tui._get_widgets_in_session_order.return_value = [parent_widget]
@@ -678,7 +678,7 @@ class TestFoldChildren:
         from overcode.tui_actions.view import ViewActionsMixin
 
         parent_session, child_session = _parent_and_child()
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.sessions = [parent_session, child_session]
         mock_tui.collapsed_parents = {"parent-1"}
 
@@ -694,7 +694,7 @@ class TestFoldChildren:
         from overcode.tui_actions.view import ViewActionsMixin
 
         parent_session, child_session = _parent_and_child()
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.sessions = [parent_session, child_session]
         mock_tui.collapsed_parents = {"parent-1"}
 
@@ -711,7 +711,7 @@ class TestFoldChildren:
         other_widget.session.id = "other-1"
         parent_widget = MagicMock()
         parent_widget.session.id = "parent-1"
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.sessions = [parent_session, child_session]
         mock_tui.collapsed_parents = set()
         mock_tui._get_widgets_in_session_order.return_value = [other_widget, parent_widget]
@@ -731,7 +731,7 @@ class TestCycleTimelineHours:
 
         mock_timeline = MagicMock()
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.TIMELINE_PRESETS = [1, 3, 6, 12, 24]
         mock_tui._prefs = MagicMock()
         mock_tui._prefs.timeline_hours = 1
@@ -757,7 +757,7 @@ class TestCycleTimelineHours:
 
         mock_timeline = MagicMock()
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.TIMELINE_PRESETS = [1, 3, 6, 12, 24]
         mock_tui._prefs = MagicMock()
         mock_tui._prefs.timeline_hours = 24
@@ -781,7 +781,7 @@ class TestCycleTimelineHours:
 
         mock_timeline = MagicMock()
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.TIMELINE_PRESETS = [1, 3, 6, 12, 24]
         mock_tui._prefs = MagicMock()
         mock_tui._prefs.timeline_hours = 7  # Not in presets
@@ -804,7 +804,7 @@ class TestCycleTimelineHours:
         from overcode.tui_actions.view import ViewActionsMixin
         from textual.css.query import NoMatches
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.TIMELINE_PRESETS = [1, 3, 6, 12, 24]
         mock_tui._prefs = MagicMock()
         mock_tui._prefs.timeline_hours = 6
@@ -829,7 +829,7 @@ class TestCycleTimelineHours:
 
         mock_timeline = MagicMock()
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.TIMELINE_PRESETS = [1, 3, 6, 12, 24]
         mock_tui._prefs = MagicMock()
         mock_tui._prefs.timeline_hours = 6
@@ -857,7 +857,7 @@ class TestToggleMonochrome:
 
         mock_preview = MagicMock()
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.monochrome = False
         mock_tui._prefs = MagicMock()
         mock_tui.query_one.return_value = mock_preview
@@ -879,7 +879,7 @@ class TestToggleMonochrome:
 
         mock_preview = MagicMock()
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.monochrome = True
         mock_tui._prefs = MagicMock()
         mock_tui.query_one.return_value = mock_preview
@@ -900,7 +900,7 @@ class TestToggleMonochrome:
         from overcode.tui_actions.view import ViewActionsMixin
         from textual.css.query import NoMatches
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.monochrome = False
         mock_tui._prefs = MagicMock()
         mock_tui.query_one.side_effect = NoMatches()
@@ -917,7 +917,7 @@ class TestToggleCostDisplay:
 
     def _make_mock_tui(self, show_cost="tokens", column_config=None):
         from overcode.tui_actions.view import ViewActionsMixin
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.show_cost = show_cost
         mock_tui._COST_PRESETS = ViewActionsMixin._COST_PRESETS
         mock_tui._COST_PRESET_KEYS = ViewActionsMixin._COST_PRESET_KEYS
@@ -1037,7 +1037,7 @@ class TestCycleNotifications:
         """Should cycle from off to sound mode."""
         from overcode.tui_actions.view import ViewActionsMixin
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui._notifier = MagicMock()
         mock_tui._notifier.mode = "off"
         mock_tui._prefs = MagicMock()
@@ -1055,7 +1055,7 @@ class TestCycleNotifications:
         """Should cycle from sound to banner mode."""
         from overcode.tui_actions.view import ViewActionsMixin
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui._notifier = MagicMock()
         mock_tui._notifier.mode = "sound"
         mock_tui._prefs = MagicMock()
@@ -1072,7 +1072,7 @@ class TestCycleNotifications:
         """Should cycle from banner to both mode."""
         from overcode.tui_actions.view import ViewActionsMixin
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui._notifier = MagicMock()
         mock_tui._notifier.mode = "banner"
         mock_tui._prefs = MagicMock()
@@ -1089,7 +1089,7 @@ class TestCycleNotifications:
         """Should wrap from both back to off mode."""
         from overcode.tui_actions.view import ViewActionsMixin
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui._notifier = MagicMock()
         mock_tui._notifier.mode = "both"
         mock_tui._prefs = MagicMock()
@@ -1106,7 +1106,7 @@ class TestCycleNotifications:
         """Should fall back to index 0 if current mode is not recognized."""
         from overcode.tui_actions.view import ViewActionsMixin
 
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui._notifier = MagicMock()
         mock_tui._notifier.mode = "unknown"
         mock_tui._prefs = MagicMock()
@@ -1134,7 +1134,7 @@ class TestCollapsePersistencePrunesStaleIds:
         from overcode.tui_actions.view import ViewActionsMixin
 
         parent_session, child_session = _parent_and_child()
-        mock_tui = MagicMock()
+        mock_tui = MagicMock(sidebar=False)
         mock_tui.sessions = [parent_session, child_session]
         mock_tui.collapsed_parents = {"long-gone-parent"}
         mock_tui._get_widgets_in_session_order.return_value = []

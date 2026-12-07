@@ -63,6 +63,8 @@ web:
 # Tmux split layout settings
 tmux:
   toggle_key: "Tab"  # Key to toggle pane focus: "Tab", "C-]", "C-Space"
+  layout: stacked    # stacked (dashboard on top) or sidebar (slim dashboard on the left)
+  sidebar_width: 32  # sidebar layout: the dashboard pane's width in columns (16-120)
 
 # Timeline display settings
 timeline:

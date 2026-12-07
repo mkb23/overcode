@@ -469,13 +469,54 @@ def set_tmux_toggle_key(key: str) -> None:
     Args:
         key: tmux key name (e.g. "Tab", "C-]").
     """
+    _set_tmux_value("toggle_key", key)
+
+
+def _set_tmux_value(name: str, value) -> None:
     config = load_config()
     tmux_section = config.get("tmux", {})
     if not isinstance(tmux_section, dict):
         tmux_section = {}
-    tmux_section["toggle_key"] = key
+    tmux_section[name] = value
     config["tmux"] = tmux_section
     save_config(config)
+
+
+TMUX_LAYOUTS = ("stacked", "sidebar")
+SIDEBAR_WIDTH_DEFAULT = 32
+SIDEBAR_WIDTH_RANGE = (16, 120)
+
+
+def get_tmux_layout() -> str:
+    """The split's shape (#564): "stacked" (monitor on top, agent below)
+    or "sidebar" (a slim monitor on the left, agent on the right).
+
+    Config format in ~/.overcode/config.yaml:
+        tmux:
+          layout: sidebar
+          sidebar_width: 32   # columns
+    """
+    layout = _get_config_value("tmux.layout")
+    return layout if layout in TMUX_LAYOUTS else "stacked"
+
+
+def set_tmux_layout(layout: str) -> None:
+    _set_tmux_value("layout", layout)
+
+
+def get_tmux_sidebar_width() -> int:
+    """The sidebar pane's width in columns, kept within SIDEBAR_WIDTH_RANGE."""
+    try:
+        width = int(_get_config_value("tmux.sidebar_width", SIDEBAR_WIDTH_DEFAULT))
+    except (TypeError, ValueError):
+        width = SIDEBAR_WIDTH_DEFAULT
+    low, high = SIDEBAR_WIDTH_RANGE
+    return max(low, min(high, width))
+
+
+def set_tmux_sidebar_width(width: int) -> None:
+    low, high = SIDEBAR_WIDTH_RANGE
+    _set_tmux_value("sidebar_width", max(low, min(high, int(width))))
 
 
 # Default passthru keys — overcode hotkeys forwarded straight to the focused

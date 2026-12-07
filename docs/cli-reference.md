@@ -559,7 +559,8 @@ overcode tmux [options]
 
 | Option | Short | Description |
 |--------|-------|-------------|
-| `--ratio` | `-r` | Percentage of height for the dashboard pane (default: 25) |
+| `--ratio` | `-r` | Percentage of height for the dashboard pane (default: 25; stacked layout) |
+| `--layout` | | `stacked` (dashboard on top) or `sidebar` (a slim dashboard on the left, status and name only). Saved as `tmux.layout` |
 | `--restart` | | Restart the monitor daemon and API server on launch |
 | `--uninstall` | | Remove keybindings, kill split window and linked sessions |
 | `--yes` | `-y` | Skip the first-run confirmation prompt |

@@ -27,7 +27,8 @@ from ..tui_helpers import (
     get_summary_content_text,
 )
 from ..summary_columns import (
-    COLUMNS_BY_ID, ColumnContext, FleetFlags, FleetRow, SummaryColumn, SUMMARY_COLUMNS, column_at,
+    COLUMNS_BY_ID, ColumnContext, FleetFlags, FleetRow, SIDEBAR_LEVEL, SummaryColumn,
+    SUMMARY_COLUMNS, column_at,
     cell_segments, cell_text, grid_room, render_cell, resolve_column_visible, pad_and_join_cells,
     repo_cell_parts,
 )
@@ -62,7 +63,8 @@ _UNSET = object()
 # included: the app's max_name_width) up to this many cells, by detail
 # level: room for a nested child's or a 🌙 row's name, less where more
 # columns compete for the line
-NAME_WIDTH_CAPS = {"low": 42, "med": 38, "high": 34, "full": 34}
+# The sidebar's name takes whatever the pane has left; the row crops it
+NAME_WIDTH_CAPS = {"low": 42, "med": 38, "high": 34, "full": 34, "sidebar": 120}
 NAME_WIDTH_MIN = 8
 FOLD_SUFFIX = " ▶"
 
@@ -291,6 +293,12 @@ class SessionSummary(Static, can_focus=True):
             d["_visible_ids"] = frozenset(c.id for c in cols)
         return cols
 
+    @property
+    def has_summary(self) -> bool:
+        """Whether the row ends in " │ " and the summary text: not in the
+        sidebar layout (#564), whose slim pane has room for the name only."""
+        return self.summary_detail != SIDEBAR_LEVEL
+
     def column_visible(self, col: SummaryColumn) -> bool:
         """Check if a column is visible at the current detail level with overrides."""
         self.visible_columns()
@@ -304,7 +312,8 @@ class SessionSummary(Static, can_focus=True):
         if not widths or offset is None:
             return None
         ids = [c.id for c in self.visible_columns()]
-        return COLUMNS_BY_ID.get(column_at(offset.x, ids, widths, self._row_width()))
+        return COLUMNS_BY_ID.get(column_at(offset.x, ids, widths, self._row_width(),
+                                           self.has_summary))
 
     def on_mouse_move(self, event: events.MouseMove) -> None:
         """Hovering an emoji cell pops up what its emoji stand for."""
@@ -815,7 +824,7 @@ class SessionSummary(Static, can_focus=True):
         if column_widths:
             content = pad_and_join_cells(cells, column_widths, pad_style=pad_style)
             # The summary keeps its minimum: the grid's right end is cut first
-            room = grid_room(column_widths, width)
+            room = grid_room(column_widths, width, self.has_summary)
             if room < cell_len(content.plain):
                 content.truncate(room, overflow="crop")
         else:
@@ -824,7 +833,8 @@ class SessionSummary(Static, can_focus=True):
             for cell in cells:
                 content.append_text(cell)
 
-        self._render_content_area(content, ctx, width)
+        if self.has_summary:
+            self._render_content_area(content, ctx, width)
         # Fill the row, and crop it at the edge: a line longer than the row
         # would wrap at a word boundary and lose the end that fitted
         used = cell_len(content.plain)

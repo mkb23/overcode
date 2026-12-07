@@ -31,7 +31,7 @@ import os
 import subprocess
 import time
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Optional
 
 import typer
 from rich import print as rprint
@@ -662,6 +662,42 @@ def _unzoom_split_window(oc_session: str) -> None:
         _tmux("resize-pane", "-Z", "-t", target)
 
 
+def _split_layout_of(oc_session: str) -> str:
+    """The shape the split window has now: "sidebar" when the monitor pane
+    reaches the window's bottom (the agent is beside it), else "stacked"."""
+    at_bottom = _tmux_output(
+        "display-message", "-p", "-t", f"{oc_session}:{SPLIT_WINDOW_NAME}.{get_pane_base_index()}",
+        "#{pane_at_bottom}",
+    )
+    return "sidebar" if at_bottom == "1" else "stacked"
+
+
+def _split_agent_pane(layout: str, ratio: int, attach_cmd: str) -> subprocess.CompletedProcess:
+    """Add the agent pane to the split window: below the monitor (stacked,
+    the monitor keeps ``ratio`` percent of the height) or beside it
+    (sidebar, the monitor keeps tmux.sidebar_width columns, #564)."""
+    target = f"{SPLIT_SESSION_NAME}:{SPLIT_WINDOW_NAME}"
+    if layout != "sidebar":
+        return _tmux("split-window", "-v", "-t", target, "-l", f"{100 - ratio}%", attach_cmd)
+    result = _tmux("split-window", "-h", "-t", target, attach_cmd)
+    if result.returncode == 0:
+        from ..config import get_tmux_sidebar_width
+        pin_sidebar_width(get_tmux_sidebar_width())
+    return result
+
+
+def pin_sidebar_width(width: int) -> None:
+    """Hold the sidebar at ``width`` columns. tmux shares a terminal resize
+    out between the panes, which would squash or widen the slim monitor
+    pane: the split window's window-resized hook puts it back each time
+    (client-resized fires before the window has its new size)."""
+    window = f"{SPLIT_SESSION_NAME}:{SPLIT_WINDOW_NAME}"
+    pane = f"{window}.{get_pane_base_index()}"
+    _tmux("set-hook", "-w", "-t", window, "window-resized",
+          f"resize-pane -t {pane} -x {width}")
+    _tmux("resize-pane", "-t", pane, "-x", str(width))
+
+
 def _find_existing_split_window(tmux_session: str) -> str | None:
     """Find the split window in a tmux session, if it exists.
 
@@ -736,6 +772,12 @@ def tmux_layout(
     ratio: Annotated[
         int, typer.Option("--ratio", "-r", help="Percentage of height for the monitor pane (top)")
     ] = 25,
+    layout: Annotated[
+        Optional[str], typer.Option(
+            "--layout",
+            help="stacked: monitor on top, agent below. sidebar: a slim monitor on the "
+                 "left (tmux.sidebar_width columns), agent on the right. Saved as tmux.layout.")
+    ] = None,
     uninstall: Annotated[
         bool, typer.Option("--uninstall", help="Remove overcode tmux keybindings and exit")
     ] = False,
@@ -804,6 +846,13 @@ def tmux_layout(
         rprint("  tmux set -g focus-events off")
         rprint("  tmux set -g terminal-features ''")
         return
+
+    if layout is not None:
+        from ..config import TMUX_LAYOUTS, set_tmux_layout
+        if layout not in TMUX_LAYOUTS:
+            rprint(f"[red]Unknown layout '{layout}': one of {', '.join(TMUX_LAYOUTS)}[/red]")
+            raise typer.Exit(1)
+        set_tmux_layout(layout)
 
     open_split(session, ratio, restart=restart, yes=yes)
 
@@ -921,10 +970,19 @@ def _tmux_layout_locked(session: str, ratio: int, rprint, *, restart: bool = Fal
     # process and keeps collecting stats regardless.
     monitor_cmd = _hold_wrapper(monitor_cmd, relaunch_cmd)
 
+    from ..config import get_tmux_layout
+    layout = get_tmux_layout()
+
     # Check if the split window already exists in the overcode session
     existing = _find_existing_split_window(oc_session)
     if existing:
-        if _is_split_window_healthy(existing):
+        # A split of the other shape (tmux.layout changed) is rebuilt like a
+        # stale one. Unzoomed first: a zoomed monitor reaches the bottom.
+        healthy = _is_split_window_healthy(existing)
+        if healthy:
+            _unzoom_split_window(oc_session)
+            healthy = _split_layout_of(oc_session) == layout
+        if healthy:
             # Whatever path we take below, the relaunch must show both panes;
             # a zoom left behind by the previous monitor would hide the
             # bottom terminal pane.
@@ -990,11 +1048,11 @@ def _tmux_layout_locked(session: str, ratio: int, rprint, *, restart: bool = Fal
             rprint(f"[green]Switched to existing {SPLIT_WINDOW_NAME} window (monitor restarted)[/green]")
             return
         else:
-            # Monitor died — kill stale window and recreate.
-            # Switch the client back to agents first, because killing
-            # the only window in the overcode session destroys it and
-            # would detach the client.
-            rprint(f"[yellow]Stale {SPLIT_WINDOW_NAME} window detected, recreating...[/yellow]")
+            # Monitor died, or the layout changed — kill the window and
+            # recreate. Switch the client back to agents first, because
+            # killing the only window in the overcode session destroys it
+            # and would detach the client.
+            rprint(f"[yellow]Rebuilding the {SPLIT_WINDOW_NAME} window ({layout} layout)...[/yellow]")
             if in_tmux:
                 client_tty = _tmux_output("display-message", "-p", "#{client_tty}")
                 if client_tty:
@@ -1090,12 +1148,7 @@ def _tmux_layout_locked(session: str, ratio: int, rprint, *, restart: bool = Fal
 
         # Split for bottom pane (client is now viewing this window at
         # the correct size, so pane heights will be correct)
-        result = _tmux(
-            "split-window", "-v",
-            "-t", f"{oc_session}:{SPLIT_WINDOW_NAME}",
-            "-l", f"{100 - ratio}%",
-            attach_cmd,
-        )
+        result = _split_agent_pane(layout, ratio, attach_cmd)
         if result.returncode != 0:
             rprint(f"[red]Failed to create bottom pane: {result.stderr}[/red]")
             raise typer.Exit(1)
@@ -1139,12 +1192,7 @@ def _tmux_layout_locked(session: str, ratio: int, rprint, *, restart: bool = Fal
         _tmux("set", "-t", oc_session, "window-size", "largest")
 
         # Split for bottom pane
-        _tmux(
-            "split-window", "-v",
-            "-t", f"{oc_session}:{SPLIT_WINDOW_NAME}",
-            "-l", f"{100 - ratio}%",
-            attach_cmd,
-        )
+        _split_agent_pane(layout, ratio, attach_cmd)
 
         # Focus top pane
         _tmux("select-pane", "-t", f"{oc_session}:{SPLIT_WINDOW_NAME}.{get_pane_base_index()}")

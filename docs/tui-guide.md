@@ -855,6 +855,12 @@ overcode tmux
 | `=` / `-` | Dashboard | Grow / shrink dashboard pane |
 | `q` | Dashboard | Stop the dashboard and detach (return to previous tmux session); the pane offers a one-key relaunch |
 
+### Sidebar Layout
+
+`overcode tmux --layout sidebar` puts the dashboard in a slim pane on the left (32 columns by default) with the agent's terminal on the right. Each row shows only the agent's status light, its alert and fold markers, and its name. There is no summary text, column header, timeline or usage bar, and `l` does nothing. Dialogs, the palette, the sister view and jobs view zoom to the full width as usual.
+
+The choice is saved as `tmux.layout` in config.yaml, so `overcode` and `overcode monitor` open the same layout; `overcode tmux --layout stacked` goes back. `=` / `-` widen and narrow the sidebar, and the width is saved as `tmux.sidebar_width` and kept when the terminal is resized.
+
 ### Sister Agents in Split Mode
 
 When you navigate to a remote/sister agent, the dashboard automatically zooms to show a preview pane with the sister's terminal content (polled every 1.5 seconds). Navigate back to a local agent to restore the normal split layout.

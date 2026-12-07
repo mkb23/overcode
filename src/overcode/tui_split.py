@@ -525,11 +525,14 @@ class TmuxSplit(NullSplit):
 
     def resize_split(self, delta: int) -> None:
         """Move the divider, then let the linked session's windows follow the bottom pane."""
-        subprocess.run(
-            [*_tmux_base(), "resize-pane", "-t", self.tui_pane_target(),
-             "-U" if delta > 0 else "-D", str(abs(delta))],
-            capture_output=True,
-        )
+        if getattr(self.app, "sidebar", False):
+            self._resize_sidebar(delta)
+        else:
+            subprocess.run(
+                [*_tmux_base(), "resize-pane", "-t", self.tui_pane_target(),
+                 "-U" if delta > 0 else "-D", str(abs(delta))],
+                capture_output=True,
+            )
         linked = self.sync_target
         if linked:
             result = subprocess.run(
@@ -542,6 +545,23 @@ class TmuxSplit(NullSplit):
                         [*_tmux_base(), "resize-window", "-t", win_id, "-A"],
                         capture_output=True,
                     )
+
+    def _resize_sidebar(self, delta: int) -> None:
+        """The sidebar layout (#564): widen or narrow the monitor pane by
+        ``delta`` columns, kept as tmux.sidebar_width so a terminal resize
+        (which re-pins it) and the next launch keep it."""
+        from .cli.split import pin_sidebar_width
+        from .config import get_tmux_sidebar_width, set_tmux_sidebar_width
+        result = subprocess.run(
+            [*_tmux_base(), "display-message", "-p", "-t", self.tui_pane_target(), "#{pane_width}"],
+            capture_output=True, text=True,
+        )
+        try:
+            width = int(result.stdout.strip())
+        except ValueError:
+            return
+        set_tmux_sidebar_width(width + delta)
+        pin_sidebar_width(get_tmux_sidebar_width())
 
     def detach(self) -> None:
         subprocess.run([*_tmux_base(), "detach-client"], capture_output=True)

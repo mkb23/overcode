@@ -368,16 +368,27 @@ class SupervisorTUI(
     monochrome: reactive[bool] = reactive(False)  # B&W mode for terminals with ANSI issues (#138)
     emoji_free: reactive[bool] = reactive(False)  # ASCII fallbacks for emoji (#315)
     ui_theme: str = "dark"  # "dark" | "light" (#508); App.theme is Textual's own
+    sidebar: bool = False  # the sidebar layout (#564); set from __init__'s layout
     show_cost: reactive[str] = reactive("tokens")  # "tokens", "cost", "joules" — cycle with $
     tui_mode: reactive[str] = reactive("agents")  # "agents" | "jobs"
     focused_job_index: reactive[int] = reactive(0, always_update=True)
     jobs: reactive[List[Job]] = reactive(list)
 
+    @property
+    def row_level(self) -> str:
+        """The level the agent rows show: the chosen detail level, or the
+        sidebar's fixed status-and-name set (#564), whatever level is chosen."""
+        from .summary_columns import SIDEBAR_LEVEL
+        return SIDEBAR_LEVEL if self.sidebar else self.SUMMARY_LEVELS[self.summary_level_index]
+
     def __init__(self, tmux_session: str = "agents", diagnostics: bool = False,
                  initial_jobs_mode: bool = False, sync_target: Optional[str] = None,
-                 timers: bool = True):
+                 timers: bool = True, layout: str = "stacked"):
         super().__init__()
         self.tmux_session = tmux_session
+        # The split's shape (tmux.layout, #564): "sidebar" puts this TUI in
+        # a slim left pane, its rows down to status and name.
+        self.sidebar = layout == "sidebar"
         # The linked session the split's bottom pane shows (`overcode tmux`
         # passes it). Navigation switches its window; see in_split.
         self.tmux_sync_target: Optional[str] = sync_target
@@ -596,6 +607,8 @@ class SupervisorTUI(
         from .cli.split import TOGGLE_KEY_CHOICES, DEFAULT_TOGGLE_KEY
         key = get_tmux_toggle_key() or DEFAULT_TOGGLE_KEY
         label = next((lbl for lbl, k in TOGGLE_KEY_CHOICES if k == key), key)
+        if self.sidebar:
+            return f"→ TERMINAL ACTIVE →\n{label} to return"
         return f"  ↓ TERMINAL ACTIVE — {label} to return ↓  "
 
     def get_default_screen(self):
@@ -778,6 +791,13 @@ class SupervisorTUI(
             header_widget.display = self._prefs.show_column_headers
         except NoMatches:
             pass
+
+        if self.sidebar:
+            # A slim pane has room for the agent list only: the header,
+            # usage bar, timeline and column headers would wrap or crop.
+            self.screen.add_class("sidebar")
+            for widget in self.query("Header, #daemon-status, #timeline, #column-headers"):
+                widget.display = False
 
         # Update footer with current detail level
         self._update_footer()
@@ -1641,7 +1661,7 @@ class SupervisorTUI(
         on here). A grid wider than the row loses those rather than whatever
         sits at its right end (CTX, model, the burn rate...)."""
         from .summary_columns import SUMMARY_COLUMNS, fit_widths, resolve_column_visible
-        level = self.SUMMARY_LEVELS[self.summary_level_index]
+        level = self.row_level
         overrides = self._current_column_overrides(level)
         shown = [c for c in SUMMARY_COLUMNS
                  if resolve_column_visible(c, level, overrides, self.uniform_columns)]
@@ -2091,7 +2111,7 @@ class SupervisorTUI(
             if session.id in sessions_added:
                 widget = SessionSummary(session)
                 # Apply current summary detail level
-                widget.summary_detail = self.SUMMARY_LEVELS[self.summary_level_index]
+                widget.summary_detail = self.row_level
                 # Apply current summary content mode (#140)
                 widget.summary_content_mode = self.summary_content_mode
                 # Apply display modes
@@ -2108,7 +2128,7 @@ class SupervisorTUI(
                     widget.apply_engine(self._engine_agents[session.id], self._burn_hours(),
                                         self._visited_here.get(session.id))
                 # Apply per-level column overrides
-                current_level = self.SUMMARY_LEVELS[self.summary_level_index]
+                current_level = self.row_level
                 widget.column_overrides = self._prefs.column_config.get(current_level, {})
                 # Mark terminated sessions with visual styling and status
                 if session.status == "terminated":
@@ -2406,6 +2426,15 @@ class SupervisorTUI(
         from .keymap import keymap_of
         from .tui_widgets.dialog_style import KEY, KEYCAP
         km = keymap_of(self)
+        palette_key = km.label("command_palette").split("/")[0] or "/"
+        if self.sidebar:
+            # One line in a slim pane: the palette and help say the rest
+            text = Text()
+            text.append(f" {palette_key} ", style=KEYCAP)
+            text.append(" ")
+            text.append(km.label("toggle_help").split("/")[-1], style=KEY)
+            text.append(" Help")
+            return text
         if self.tui_mode == "jobs":
             keys = [(km.label("toggle_tui_mode"), "Agents"), ("j/k", "Jobs"), ("x", "Kill"), ("c", "Clear done")]
         else:
@@ -2420,7 +2449,6 @@ class SupervisorTUI(
             keys.append((label.split(" ")[0], "Switch pane"))
         keys += [(km.label("toggle_help").split("/")[-1], "Help"), (km.label("quit"), "Quit")]
 
-        palette_key = km.label("command_palette").split("/")[0] or "/"
         text = Text()
         text.append(f" {palette_key} ", style=KEYCAP)
         text.append(" Commands", style="bold")
@@ -2454,7 +2482,7 @@ class SupervisorTUI(
         """Update the column headers widget based on current state."""
         try:
             header_widget = self.query_one("#column-headers", ColumnHeader)
-            if not self._prefs.show_column_headers:
+            if not self._prefs.show_column_headers or self.sidebar:
                 header_widget.display = False
                 return
             header_widget.display = True
@@ -2481,7 +2509,7 @@ class SupervisorTUI(
                 COLUMNS_BY_ID, SUMMARY_COLUMNS, render_header_cells, resolve_column_visible,
             )
             from .tui_logic import sort_column_for_mode, sort_descending
-            level = self.SUMMARY_LEVELS[self.summary_level_index]
+            level = self.row_level
             overrides = self._current_column_overrides(level)
 
             def col_filter(col):
@@ -2804,7 +2832,10 @@ def run_tui(
     from . import spawn
     spawn.install()
 
+    # The split was built to tmux.layout (cli/split.py): match it
+    from .config import get_tmux_layout
     app = SupervisorTUI(tmux_session, diagnostics=diagnostics,
-                        initial_jobs_mode=initial_jobs_mode, sync_target=sync_target)
+                        initial_jobs_mode=initial_jobs_mode, sync_target=sync_target,
+                        layout=get_tmux_layout())
     # Use driver=None to auto-detect, and size will be detected from terminal
     app.run()

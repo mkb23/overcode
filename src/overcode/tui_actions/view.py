@@ -70,13 +70,14 @@ class ViewActionsMixin:
 
     def _set_summary_level(self, new_level: str) -> None:
         """Show the rows at one detail level (s, overcode view detail)."""
+        from ..summary_columns import SIDEBAR_LEVEL
         from ..tui_widgets import SessionSummary
         self.summary_level_index = self.SUMMARY_LEVELS.index(new_level)
 
         # Push the right per-level overrides to each widget
         overrides = self._prefs.column_config.get(new_level, {})
         for widget in self.query(SessionSummary):
-            widget.summary_detail = new_level
+            widget.summary_detail = SIDEBAR_LEVEL if self.sidebar else new_level
             widget.column_overrides = overrides
 
         # Save preference
@@ -93,6 +94,9 @@ class ViewActionsMixin:
     def action_cycle_summary_content(self) -> None:
         """Cycle through summary content modes (ai_short ... last_command, result) (#74)."""
         from ..tui_widgets import SessionSummary
+        if self.sidebar:
+            self.notify("No summary text in the sidebar layout", severity="information")
+            return
         modes = self.SUMMARY_CONTENT_MODES
         current_idx = modes.index(self.summary_content_mode) if self.summary_content_mode in modes else 0
         new_idx = (current_idx + 1) % len(modes)
