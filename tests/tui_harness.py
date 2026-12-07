@@ -415,7 +415,16 @@ def assert_layout_invariants(app) -> None:
         line = row.render().plain
         assert "\n" not in line, f"{what}: more than one line"
         assert cell_len_(line) <= width, f"{what}: {cell_len_(line)} cells in {width}"
-        _check_painted(row, [line], what)
+        try:
+            _check_painted(row, [line], what)
+        except AssertionError:
+            # Ticking cells (uptime, running) read the clock on every
+            # render; one that rolled over between the two reads is not a
+            # layout fault (#563). Read again: a real one fails twice.
+            if row.render().plain == line:
+                raise
+            line = row.render().plain
+            _check_painted(row, [line], what)
         _check_cells(line, [c.plain for c in row.row_cells()], widths, width, what)
         if width >= SUMMARY_MIN_WIDTH + 3:
             assert " │ " in line, f"{what}: no summary"
