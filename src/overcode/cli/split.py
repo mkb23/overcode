@@ -262,6 +262,7 @@ def _setup_linked_session(agents_session: str) -> str:
 
     # Check if linked session already exists
     if _tmux_check("has-session", "-t", linked):
+        _guard_linked_session(linked)
         return linked
 
     # Create linked session sharing the agents window group
@@ -292,7 +293,50 @@ def _setup_linked_session(agents_session: str) -> str:
         for win_id in result.stdout.strip().splitlines():
             _tmux("resize-window", "-t", win_id, "-A")
 
+    _guard_linked_session(linked)
     return linked
+
+
+def _guard_linked_session(linked: str) -> None:
+    """Never let the linked session show the split window (#565).
+
+    If the split window ends up in the agents group (a manual link-window
+    or move-window), selecting it in the linked session makes the bottom
+    pane's nested client display itself. A scroll key in that pane is then
+    sent to itself forever and the tmux server grows until it is OOM-killed,
+    taking every agent with it. The hook steps straight back off it.
+    Installed on every run, not only at creation, so older linked sessions
+    get it too.
+    """
+    _tmux(
+        "set-hook", "-t", linked, "session-window-changed",
+        f"if-shell -F '#{{==:#{{window_name}},{SPLIT_WINDOW_NAME}}}' 'last-window'",
+    )
+
+
+def _evict_split_window_from_group(agents_session: str) -> None:
+    """Take a split window out of the agents session group (#565).
+
+    It belongs only in the ``overcode`` session. Linked into the agents
+    group as well, it is unlinked there; moved there outright, it is killed
+    and the layout below builds a fresh one.
+    """
+    result = _tmux(
+        "list-windows", "-t", agents_session,
+        "-F", "#{window_name} #{window_id} #{window_index}",
+    )
+    if result.returncode != 0:
+        return
+    ours = _find_existing_split_window(SPLIT_SESSION_NAME)
+    for line in result.stdout.strip().splitlines():
+        parts = line.split()
+        if len(parts) != 3 or parts[0] != SPLIT_WINDOW_NAME:
+            continue
+        _name, window_id, index = parts
+        if window_id == ours:
+            _tmux("unlink-window", "-t", f"{agents_session}:{index}")
+        else:
+            _tmux("kill-window", "-t", window_id)
 
 
 def _are_keybindings_installed() -> bool:
@@ -844,6 +888,7 @@ def _tmux_layout_locked(session: str, ratio: int, rprint, *, restart: bool = Fal
 
     # Create (or find) the linked session for the bottom pane
     linked = _setup_linked_session(session)
+    _evict_split_window_from_group(session)
 
     # Always ensure keybindings are set up (idempotent, needs linked session name)
     _setup_keybindings(linked_session=linked)
@@ -891,13 +936,14 @@ def _tmux_layout_locked(session: str, ratio: int, rprint, *, restart: bool = Fal
                 # that collapses the window.
                 #
                 # Detect nested clients by comparing client TTYs against
-                # pane TTYs in the split window (#387). A nested tmux
-                # client's TTY matches one of the pane TTYs.
+                # pane TTYs (#387). A nested tmux client's TTY matches one
+                # of the pane TTYs. Every pane on the server, not only the
+                # split window's: a nested client left showing another
+                # window is just as recursive (#565).
                 pane_ttys = {
                     tty.strip()
                     for tty in _tmux_output(
-                        "list-panes", "-t", f"{oc_session}:{SPLIT_WINDOW_NAME}",
-                        "-F", "#{pane_tty}",
+                        "list-panes", "-a", "-F", "#{pane_tty}",
                     ).splitlines()
                     if tty.strip()
                 }

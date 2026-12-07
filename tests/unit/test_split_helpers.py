@@ -657,6 +657,82 @@ class TestUnzoomSplitWindow:
         split_mod._unzoom_split_window("overcode")  # must not raise
 
 
+class TestSplitWindowNeverInAgentsGroup:
+    """#565: the split window inside the agents group let the bottom pane's
+    nested client display itself; one PageDown then looped until the tmux
+    server was OOM-killed, taking every agent with it."""
+
+    def _record(self, monkeypatch, outputs=None):
+        calls = []
+
+        def fake_tmux(*args, **_kw):
+            calls.append(args)
+            return MagicMock(returncode=0, stdout=(outputs or {}).get(args[0], ""))
+
+        monkeypatch.setattr(split_mod, "_tmux", fake_tmux)
+        return calls
+
+    def test_existing_linked_session_gets_the_guard(self, monkeypatch):
+        calls = self._record(monkeypatch)
+        monkeypatch.setattr(split_mod, "_tmux_check", lambda *a: True)
+        assert split_mod._setup_linked_session("agents") == "oc-view-agents"
+        hooks = [c for c in calls if c[:4] == ("set-hook", "-t", "oc-view-agents", "session-window-changed")]
+        assert len(hooks) == 1 and "overcode-tmux" in hooks[0][4] and "last-window" in hooks[0][4]
+
+    def test_new_linked_session_gets_the_guard(self, monkeypatch):
+        calls = self._record(monkeypatch)
+        monkeypatch.setattr(split_mod, "_tmux_check", lambda *a: False)
+        split_mod._setup_linked_session("agents")
+        assert any(c[3:4] == ("session-window-changed",) for c in calls)
+
+    def test_linked_copy_is_unlinked_from_the_group(self, monkeypatch):
+        calls = self._record(monkeypatch, {"list-windows": "a1 @1 0\novercode-tmux @9 2\n"})
+        monkeypatch.setattr(split_mod, "_find_existing_split_window", lambda s: "@9")
+        split_mod._evict_split_window_from_group("agents")
+        assert ("unlink-window", "-t", "agents:2") in calls
+        assert not [c for c in calls if c[0] == "kill-window"]
+
+    def test_moved_split_window_is_killed(self, monkeypatch):
+        calls = self._record(monkeypatch, {"list-windows": "a1 @1 0\novercode-tmux @9 2\n"})
+        monkeypatch.setattr(split_mod, "_find_existing_split_window", lambda s: None)
+        split_mod._evict_split_window_from_group("agents")
+        assert ("kill-window", "-t", "@9") in calls
+
+    def test_agents_without_split_window_untouched(self, monkeypatch):
+        calls = self._record(monkeypatch, {"list-windows": "a1 @1 0\na2 @2 1\n"})
+        monkeypatch.setattr(split_mod, "_find_existing_split_window", lambda s: "@9")
+        split_mod._evict_split_window_from_group("agents")
+        assert [c[0] for c in calls] == ["list-windows"]
+
+    @pytest.mark.requires_tmux
+    @pytest.mark.skipif(shutil.which("tmux") is None, reason="tmux not installed")
+    def test_in_real_tmux(self, monkeypatch):
+        socket = f"overcode-test-565-{os.getpid()}"
+        base = ["tmux", "-L", socket, "-f", "/dev/null"]
+
+        def _tmux(*args, capture=True):
+            return subprocess.run(base + list(args), capture_output=True, text=True)
+
+        def windows(session):
+            return _tmux("list-windows", "-t", session, "-F", "#W").stdout.split()
+
+        monkeypatch.setattr(split_mod, "_tmux", _tmux)
+        _tmux("new-session", "-d", "-s", "agents", "-n", "a1", "sleep 600")
+        try:
+            linked = split_mod._setup_linked_session("agents")
+            _tmux("new-session", "-d", "-s", "overcode", "-n", "overcode-tmux", "sleep 600")
+            _tmux("link-window", "-s", "overcode:overcode-tmux", "-t", "agents:")
+            _tmux("select-window", "-t", f"{linked}:=overcode-tmux")
+            shown = _tmux("display-message", "-p", "-t", linked, "#W").stdout.strip()
+            split_mod._evict_split_window_from_group("agents")
+            after = windows("agents"), windows(linked), windows("overcode")
+        finally:
+            _tmux("kill-server")
+
+        assert shown == "a1"
+        assert after == (["a1"], ["a1"], ["overcode-tmux"])
+
+
 class TestRelaunchSwitchesCallerClient:
     """`overcode tmux` re-run from inside tmux while the split is healthy.
 
